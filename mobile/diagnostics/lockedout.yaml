@@ -1,0 +1,8 @@
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow: ../.maestro/subflows/launch.yaml
+- runFlow:
+    file: ../.maestro/subflows/login.yaml
+    env:
+      USERNAME: alice@example.com
+- waitForAnimationToEnd

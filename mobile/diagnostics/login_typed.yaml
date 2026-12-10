@@ -1,0 +1,16 @@
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow: ../.maestro/subflows/launch.yaml
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: "open menu"
+      - tapOn: "menu item log in"
+      - tapOn: "Username input field"
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { id: "tab bar option menu" }
+      - tapOn: { id: "menu item log in" }
+      - tapOn: { id: "Username input field" }
+- inputText: alice@example.com

@@ -33,6 +33,7 @@ env:
       - tapOn:
           id: "Password input field"
       - inputText: ${PASSWORD}
-      - hideKeyboard
+      # iOS cannot always hide this keyboard; Enter dismisses it.
+      - pressKey: Enter
       - tapOn:
           id: "Login button"
