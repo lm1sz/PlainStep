@@ -1,0 +1,20 @@
+# Reusable sub-flow: tap an element by the app's test id.
+# React Native exposes a test id as accessibility text on Android and as the
+# element id on iOS, so one call works on both:
+#   - runFlow:
+#       file: ../subflows/tap_id.yaml
+#       env:
+#         ID: "Add To Cart button"
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: ${ID}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: ${ID}

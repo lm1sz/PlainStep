@@ -1,5 +1,5 @@
 appId: com.saucelabs.mydemoapp.rn
 ---
 - runFlow: ../.maestro/subflows/launch.yaml
-- tapOn: "Sauce Labs Backpack"
+- runFlow: ../.maestro/subflows/open_product.yaml
 - waitForAnimationToEnd

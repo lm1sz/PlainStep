@@ -4,14 +4,14 @@ tags:
   - smoke
 ---
 - runFlow: ../subflows/launch.yaml
-- tapOn: "Sauce Labs Backpack"
-- runFlow: ../subflows/add_to_cart.yaml
+- runFlow:
+    file: ../subflows/open_product.yaml
+    env:
+      PRODUCT: Sauce Labs Backpack
+- runFlow:
+    file: ../subflows/tap_id.yaml
+    env:
+      ID: "Add To Cart button"
 - runFlow: ../subflows/open_cart.yaml
 - assertVisible: "Sauce Labs Backpack"
 - assertVisible: "Proceed To Checkout"
-# Platform-specific step example: only runs on iOS.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - takeScreenshot: ios_cart

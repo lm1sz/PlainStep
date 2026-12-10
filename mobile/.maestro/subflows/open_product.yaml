@@ -1,0 +1,20 @@
+# Reusable sub-flow: open a product from the catalog by its name.
+appId: com.saucelabs.mydemoapp.rn
+env:
+  PRODUCT: Sauce Labs Backpack
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: ${PRODUCT}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "store item text"
+          text: ${PRODUCT}
+- extendedWaitUntil:
+    visible: "Add To Cart"
+    timeout: 10000

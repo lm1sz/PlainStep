@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Diagnostics: prints the labels Maestro sees on key screens (runs in CI when mobile tests fail).
-for s in ${SCREENS:-product login_typed lockedout}; do
+for s in ${SCREENS:-product login cart}; do
   echo "===== SCREEN $s ====="
   maestro test "mobile/diagnostics/$s.yaml" > /dev/null 2>&1 || echo "(flow $s failed)"
   maestro hierarchy 2>/dev/null > /tmp/h.json || echo "(hierarchy failed)"

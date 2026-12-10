@@ -1,4 +1,4 @@
-# Reusable sub-flow: open the cart (drawer badge on Android, tab bar on iOS).
+# Reusable sub-flow: open the cart.
 appId: com.saucelabs.mydemoapp.rn
 ---
 - runFlow:
