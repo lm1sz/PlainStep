@@ -7,4 +7,5 @@ name: Locked-out user sees an error
     file: ../subflows/login.yaml
     env:
       USERNAME: alice@example.com
-- assertVisible: "Sorry, this user has been locked out."
+- assertVisible: "Sorry.*locked out.*"
+- assertNotVisible: "Products"

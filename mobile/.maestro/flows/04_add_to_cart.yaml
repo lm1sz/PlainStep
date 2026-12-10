@@ -6,10 +6,10 @@ tags:
 - launchApp:
     clearState: true
 - tapOn: "Sauce Labs Backpack"
-- tapOn: "Add To Cart button"
-- tapOn: "cart badge"
+- tapOn: "Add To Cart"
+- runFlow: ../subflows/open_cart.yaml
 - assertVisible: "Sauce Labs Backpack"
-- assertVisible: "Proceed To Checkout button"
+- assertVisible: "Proceed To Checkout"
 # Platform-specific step example: only runs on iOS.
 - runFlow:
     when:

@@ -1,15 +1,37 @@
-# Reusable sub-flow: log in through the side menu.
-# Accessibility labels come from Sauce Labs My Demo App (React Native).
+# Reusable sub-flow: log in through the app menu.
+# The demo app exposes its test ids differently per platform
+# (Android: accessibility text, iOS: element id), so this sub-flow
+# branches by platform. Flows that call it stay platform-neutral.
 appId: com.saucelabs.mydemoapp.rn
 env:
   USERNAME: bob@example.com
   PASSWORD: "10203040"
 ---
-- tapOn: "open menu"
-- tapOn: "menu item log in"
-- tapOn: "Username input field"
-- inputText: ${USERNAME}
-- tapOn: "Password input field"
-- inputText: ${PASSWORD}
-- hideKeyboard
-- tapOn: "Login button"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "open menu"
+      - tapOn: "menu item log in"
+      - tapOn: "Username input field"
+      - inputText: ${USERNAME}
+      - tapOn: "Password input field"
+      - inputText: ${PASSWORD}
+      - hideKeyboard
+      - tapOn: "Login button"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "tab bar option menu"
+      - tapOn:
+          id: "menu item log in"
+      - tapOn:
+          id: "Username input field"
+      - inputText: ${USERNAME}
+      - tapOn:
+          id: "Password input field"
+      - inputText: ${PASSWORD}
+      - tapOn:
+          id: "Login button"
