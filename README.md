@@ -51,7 +51,7 @@ See [mobile/README.md](mobile/README.md).
 GitHub Actions runs on every push and PR:
 
 - `web.yml`: type check, then all Playwright tests; HTML report, traces and videos uploaded as artifacts.
-- `mobile.yml`: the same Maestro flows on an Android emulator (Linux) and an iPhone simulator (macOS); JUnit results and screenshots uploaded.
+- `mobile.yml`: the same Maestro flows on an Android emulator (Linux) on every push and PR, and on an iPhone simulator (macOS) on pushes to main and on demand (Actions > Mobile E2E > Run workflow), to save macOS minutes. JUnit results and screenshots uploaded.
 
 ## Status
 

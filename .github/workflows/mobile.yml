@@ -47,7 +47,10 @@ jobs:
           retention-days: 14
 
   ios:
-    # macOS runners use more Actions minutes; trim triggers here if cost matters.
+    # macOS minutes count 10x against the Actions quota, so iOS runs only on
+    # pushes to main and on demand (Actions tab > Mobile E2E > Run workflow),
+    # not on pull requests.
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
