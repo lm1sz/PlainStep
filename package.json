@@ -1,8 +1,8 @@
 {
-  "name": "codeless-e2e-poc",
+  "name": "codeless-e2e",
   "version": "0.1.0",
   "private": true,
-  "description": "Codeless + TypeScript E2E PoC: Playwright (web) and Maestro (Android/iOS)",
+  "description": "Codeless + TypeScript E2E automation: Playwright (web) and Maestro (Android/iOS)",
   "scripts": {
     "test:web": "playwright test",
     "test:web:codeless": "playwright test --project=codeless",
