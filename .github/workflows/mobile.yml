@@ -4,7 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Nightly run (07:00 UTC) so iOS is covered even on days without a push,
+  # at an hour when macOS runners are less busy.
+  schedule:
+    - cron: '0 7 * * *'
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: macOS runner image for the iOS job
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-26, macos-15-intel]
 
 jobs:
   android:
@@ -48,10 +58,13 @@ jobs:
 
   ios:
     # macOS minutes count 10x against the Actions quota, so iOS runs only on
-    # pushes to main and on demand (Actions tab > Mobile E2E > Run workflow),
-    # not on pull requests.
+    # pushes to main, nightly and on demand (Actions tab > Mobile E2E > Run
+    # workflow), not on pull requests.
     if: github.event_name != 'pull_request'
-    runs-on: macos-latest
+    # Pinned image instead of macos-latest: the iOS version and simulators stay
+    # the same between runs. If GitHub has no capacity for one image, run the
+    # workflow by hand and pick another one.
+    runs-on: ${{ inputs.macos_runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -81,6 +94,11 @@ jobs:
         run: |
           mkdir -p mobile/report/ios
           maestro --device "$SIM_UDID" test mobile/.maestro --format junit --output mobile/report/ios/junit.xml --test-output-dir mobile/report/ios || (./mobile/scripts/dump-hierarchy.sh; exit 1)
+      - name: Summary
+        if: always()
+        run: |
+          echo "### iOS: ${{ job.status }} on ${{ inputs.macos_runner || 'macos-15' }}" >> "$GITHUB_STEP_SUMMARY"
+          xcrun simctl list devices booted | sed -n '2,3p' >> "$GITHUB_STEP_SUMMARY" || true
       - name: Upload iOS results
         if: always()
         uses: actions/upload-artifact@v7
@@ -88,3 +106,18 @@ jobs:
           name: maestro-ios
           path: mobile/report/ios/
           retention-days: 14
+
+  # A job that never gets a macOS runner ends as "cancelled", which is easy to
+  # miss next to a green Android job. Turn that into a visible failure.
+  ios-ran:
+    needs: ios
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the iOS job ran
+        run: |
+          echo "iOS job result: ${{ needs.ios.result }}"
+          if [ "${{ needs.ios.result }}" = "cancelled" ]; then
+            echo "::error title=iOS did not run::The iOS job was cancelled, usually because no macOS runner was free. Re-run it, or run the workflow by hand with another macOS image."
+            exit 1
+          fi

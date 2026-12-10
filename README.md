@@ -39,8 +39,31 @@ steps:
 
 Steps: `open`, `tap`, `fill`, `select`, `see`, `notSee`, `seeText`, `seeUrl`,
 `count`, `runFlow`, `wait`. Targets are visible text, or `{ id: ... }` for a
-`data-test` attribute. `${VAR}` reads from the flow's `env` or the CI environment.
+`data-test` attribute. `{ label: ... }`, `{ placeholder: ... }`, `{ text: ... }` and
+`{ role: ..., name: ... }` match the whole text; add `exact: false` to match part of it.
 Developers add new step types in `web/codeless/steps.ts`.
+
+A few details:
+
+- `select: { field: Sort by, option: Price (low to high) }` finds the dropdown by its
+  label; leave `field` out to use the dropdown that offers that option.
+- `seeUrl: inventory.html` checks that the URL contains that text as written. For a
+  regular expression use `seeUrl: { matches: "/inventory\\.html$" }`.
+- `count` counts every match, including plain text targets (`count: { field: Add to cart, is: 6 }`).
+- `runFlow: common/login.yaml`, or pass values: `runFlow: { file: common/login.yaml, env: { USERNAME: locked_out_user } }`.
+- A flow file with a YAML mistake shows up as one failing test named `<file> (invalid flow)`;
+  the other flows still run.
+
+### Where `${VAR}` values come from
+
+Highest priority first:
+
+1. The test flow's own `env` block, and `env` passed in a `runFlow` step.
+2. An environment variable named `E2E_<VAR>`, e.g. a CI secret `E2E_PASSWORD`. Only the
+   `E2E_` prefix is read, so OS variables such as `USERNAME` on Windows never leak in.
+3. The `env` block of a reusable sub-flow in `flows/common/` (its defaults).
+
+Step titles in the report show `${VAR}`, not the value, so secrets stay out of logs.
 
 ## Mobile
 
@@ -51,7 +74,7 @@ See [mobile/README.md](mobile/README.md).
 GitHub Actions runs on every push and PR:
 
 - `web.yml`: type check, then all Playwright tests; HTML report, traces and videos uploaded as artifacts.
-- `mobile.yml`: the same Maestro flows on an Android emulator (Linux) on every push and PR, and on an iPhone simulator (macOS) on pushes to main and on demand (Actions > Mobile E2E > Run workflow), to save macOS minutes. JUnit results and screenshots uploaded.
+- `mobile.yml`: the same Maestro flows on an Android emulator (Linux) on every push and PR, and on an iPhone simulator (macOS) on pushes to main, nightly and on demand (Actions > Mobile E2E > Run workflow, where you can also pick the macOS image), to save macOS minutes. If the iOS job never gets a macOS runner, the `ios-ran` check fails so the gap is visible. JUnit results and screenshots uploaded.
 
 ## Status
 

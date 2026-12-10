@@ -1,0 +1,15 @@
+name: Shopper sorts the catalog by price
+steps:
+  - runFlow: common/login.yaml
+  - count:
+      field: { id: inventory-item }
+      is: 6
+  - count:
+      field: Add to cart
+      is: 6
+  - select:
+      option: Price (low to high)
+  - seeText:
+      field: { id: active-option }
+      text: Price (low to high)
+  - seeUrl: inventory.html
