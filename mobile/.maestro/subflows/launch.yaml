@@ -1,11 +1,17 @@
 # Reusable sub-flow: start the app fresh and wait until the catalog is ready.
-# The first launch on a CI simulator/emulator can sit on the splash screen
-# for well over 30 seconds (CI also warms the app up once beforehand),
-# so give it up to 60 seconds.
+# CI emulators/simulators are slow and occasionally hang on the splash screen,
+# so wait up to 40 s and relaunch the app (up to 2 more times) if it never loads.
 appId: com.saucelabs.mydemoapp.rn
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "Products"
-    timeout: 60000
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      # Android sometimes shows "App isn't responding" on slow emulators.
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Products"
+          timeout: 40000
