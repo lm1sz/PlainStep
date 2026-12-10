@@ -1,0 +1,11 @@
+appId: com.saucelabs.mydemoapp.rn
+name: Locked-out user sees an error
+---
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      USERNAME: alice@example.com
+      PASSWORD: "10203040"
+- assertVisible: "Sorry, this user has been locked out."
+- assertNotVisible: "Products"

@@ -2,7 +2,10 @@ appId: com.saucelabs.mydemoapp.rn
 name: Shopper changes the quantity before adding to cart
 ---
 - runFlow: ../subflows/launch.yaml
-- runFlow: ../subflows/open_product.yaml
+- runFlow:
+    file: ../subflows/open_product.yaml
+    env:
+      PRODUCT: Sauce Labs Backpack
 - runFlow:
     file: ../subflows/tap_id.yaml
     env:

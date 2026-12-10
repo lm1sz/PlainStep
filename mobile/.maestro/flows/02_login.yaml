@@ -4,7 +4,11 @@ tags:
   - smoke
 ---
 - runFlow: ../subflows/launch.yaml
-- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      USERNAME: bob@example.com
+      PASSWORD: "10203040"
 - extendedWaitUntil:
     visible: "Products"
     timeout: 15000

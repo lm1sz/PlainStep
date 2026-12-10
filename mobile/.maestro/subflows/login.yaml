@@ -1,32 +1,48 @@
 # Reusable sub-flow: log in through the app menu.
+#
+# Callers must pass USERNAME and PASSWORD:
+#   - runFlow:
+#       file: ../subflows/login.yaml
+#       env:
+#         USERNAME: bob@example.com
+#         PASSWORD: "10203040"
+# (Defaults are not set here on purpose: a sub-flow's own env block
+# overrides the caller's, so defaults would silently replace USERNAME.)
+#
+# The demo app exposes its test ids differently per platform
+# (Android: accessibility text, iOS: element id), so this sub-flow
+# branches by platform. Flows that call it stay platform-neutral.
 appId: com.saucelabs.mydemoapp.rn
-env:
-  USERNAME: bob@example.com
-  PASSWORD: "10203040"
 ---
 - runFlow:
     when:
       platform: Android
     commands:
       - tapOn: "open menu"
+      - tapOn: "menu item log in"
+      - tapOn: "Username input field"
+      - inputText: ${USERNAME}
+      - tapOn: "Password input field"
+      - inputText: ${PASSWORD}
+      - hideKeyboard
+      - tapOn: "Login button"
+# On the iOS simulator, text typed into the secure password field is
+# dropped, and the keyboard then covers the Login button. Use the
+# app's own username links instead: they fill both fields for the
+# given user (PASSWORD is not needed on iOS).
 - runFlow:
     when:
       platform: iOS
     commands:
       - tapOn:
           id: "tab bar option menu"
-- runFlow: { file: tap_id.yaml, env: { ID: "menu item log in" } }
-- runFlow: { file: tap_id.yaml, env: { ID: "Username input field" } }
-- inputText: ${USERNAME}
-- runFlow: { file: tap_id.yaml, env: { ID: "Password input field" } }
-- inputText: ${PASSWORD}
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - hideKeyboard
-- runFlow: { file: tap_id.yaml, env: { ID: "Login button" } }
-# iOS may offer to save the password; dismiss it if it appears.
-- tapOn:
-    text: "Not Now"
-    optional: true
+      - tapOn:
+          id: "menu item log in"
+      - scrollUntilVisible:
+          element:
+            id: "${USERNAME}.*-autofill"
+          direction: DOWN
+      - tapOn:
+          id: "${USERNAME}.*-autofill"
+      - tapOn:
+          id: "Login button"
