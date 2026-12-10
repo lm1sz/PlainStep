@@ -3,7 +3,8 @@ name: Registered user can log in
 tags:
   - smoke
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch.yaml
 - runFlow: ../subflows/login.yaml
-- assertVisible: "Products"
+- extendedWaitUntil:
+    visible: "Products"
+    timeout: 15000

@@ -1,0 +1,14 @@
+# Reusable sub-flow: tap "Add To Cart" on a product page.
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Add To Cart"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "Add To Cart button"

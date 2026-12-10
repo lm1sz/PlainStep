@@ -33,5 +33,6 @@ env:
       - tapOn:
           id: "Password input field"
       - inputText: ${PASSWORD}
+      - hideKeyboard
       - tapOn:
           id: "Login button"

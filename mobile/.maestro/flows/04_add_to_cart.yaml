@@ -3,10 +3,9 @@ name: Shopper adds a backpack to the cart
 tags:
   - smoke
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch.yaml
 - tapOn: "Sauce Labs Backpack"
-- tapOn: "Add To Cart"
+- runFlow: ../subflows/add_to_cart.yaml
 - runFlow: ../subflows/open_cart.yaml
 - assertVisible: "Sauce Labs Backpack"
 - assertVisible: "Proceed To Checkout"

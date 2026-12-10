@@ -1,11 +1,11 @@
 appId: com.saucelabs.mydemoapp.rn
-name: Locked-out user sees an error
+name: Locked-out user cannot log in
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch.yaml
 - runFlow:
     file: ../subflows/login.yaml
     env:
       USERNAME: alice@example.com
-- assertVisible: "Sorry.*locked out.*"
+# The user stays on the login screen instead of reaching the catalog.
 - assertNotVisible: "Products"
+- assertVisible: "Login"

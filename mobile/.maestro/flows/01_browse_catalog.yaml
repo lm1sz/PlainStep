@@ -4,8 +4,7 @@ name: Shopper can browse the catalog
 tags:
   - smoke
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch.yaml
 - assertVisible: "Products"
 - assertVisible: "Sauce Labs Backpack"
 - scrollUntilVisible:
