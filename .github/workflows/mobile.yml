@@ -37,7 +37,7 @@ jobs:
           script: |
             adb install mobile/apps/MyDemoAppRN.apk
             mkdir -p mobile/report/android
-            maestro test mobile/.maestro --format junit --output mobile/report/android/junit.xml --test-output-dir mobile/report/android
+            maestro test mobile/.maestro --format junit --output mobile/report/android/junit.xml --test-output-dir mobile/report/android || (./mobile/scripts/dump-hierarchy.sh; exit 1)
       - name: Upload Android results
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,10 +69,15 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" mobile/apps/MyRNDemoApp.app
+      - name: Warm up the app (first launch on a fresh simulator is slow)
+        run: |
+          xcrun simctl launch "$SIM_UDID" com.saucelabs.mydemoapp.rn
+          sleep 45
+          xcrun simctl terminate "$SIM_UDID" com.saucelabs.mydemoapp.rn || true
       - name: Run flows on iOS simulator
         run: |
           mkdir -p mobile/report/ios
-          maestro --device "$SIM_UDID" test mobile/.maestro --format junit --output mobile/report/ios/junit.xml --test-output-dir mobile/report/ios
+          maestro --device "$SIM_UDID" test mobile/.maestro --format junit --output mobile/report/ios/junit.xml --test-output-dir mobile/report/ios || (./mobile/scripts/dump-hierarchy.sh; exit 1)
       - name: Upload iOS results
         if: always()
         uses: actions/upload-artifact@v4

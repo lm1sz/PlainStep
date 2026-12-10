@@ -1,0 +1,5 @@
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow: ../.maestro/subflows/launch.yaml
+- runFlow: { file: ../.maestro/subflows/open_product.yaml, env: { PRODUCT: Sauce Labs Backpack } }
+- waitForAnimationToEnd

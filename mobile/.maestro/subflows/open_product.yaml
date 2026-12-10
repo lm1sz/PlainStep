@@ -1,0 +1,29 @@
+# Reusable sub-flow: open a product from the catalog by its name.
+#
+# Callers must pass PRODUCT:
+#   - runFlow:
+#       file: ../subflows/open_product.yaml
+#       env:
+#         PRODUCT: Sauce Labs Backpack
+# (No default here: a sub-flow's own env block overrides the caller's.)
+#
+# On iOS a tap on the small title text does not reach the product's touchable
+# area, so tap the product's "store item" card (its center is on the image).
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: ${PRODUCT}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "store item"
+          text: "${PRODUCT}.*"
+          retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Add To Cart"
+    timeout: 10000

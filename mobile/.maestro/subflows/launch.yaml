@@ -1,9 +1,11 @@
-# Reusable sub-flow: start the app fresh and wait until the catalog has loaded.
-# Simulators and emulators in CI can be slow to start, so wait up to 30 s.
+# Reusable sub-flow: start the app fresh and wait until the catalog is ready.
+# The first launch on a CI simulator/emulator can sit on the splash screen
+# for well over 30 seconds (CI also warms the app up once beforehand),
+# so give it up to 60 seconds.
 appId: com.saucelabs.mydemoapp.rn
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Sauce Labs Backpack"
-    timeout: 30000
+    visible: "Products"
+    timeout: 60000
