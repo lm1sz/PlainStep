@@ -1,0 +1,9 @@
+name: Shopper removes an item from the cart
+steps:
+  - runFlow: common/login.yaml
+  - tap: { id: add-to-cart-sauce-labs-bike-light }
+  - tap: { id: shopping-cart-link }
+  - see: Sauce Labs Bike Light
+  - tap: Remove
+  - notSee: Sauce Labs Bike Light
+  - notSee: { id: shopping-cart-badge }

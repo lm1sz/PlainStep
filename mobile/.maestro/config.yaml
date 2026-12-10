@@ -1,0 +1,5 @@
+# Maestro workspace config: which flows run and in what order.
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: true

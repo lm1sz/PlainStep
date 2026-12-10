@@ -1,0 +1,14 @@
+# Runs unchanged on Android and iOS: the app uses the same id on both.
+appId: com.saucelabs.mydemoapp.rn
+name: Shopper can browse the catalog
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Products"
+- assertVisible: "Sauce Labs Backpack"
+- scrollUntilVisible:
+    element: "Sauce Labs Onesie"
+    direction: DOWN
+- takeScreenshot: catalog

@@ -1,0 +1,23 @@
+name: Shopper buys a backpack
+tags: [smoke]
+steps:
+  - runFlow: common/login.yaml
+  - tap: { id: add-to-cart-sauce-labs-backpack }
+  - seeText:
+      field: { id: shopping-cart-badge }
+      text: "1"
+  - tap: { id: shopping-cart-link }
+  - see: Sauce Labs Backpack
+  - tap: Checkout
+  - fill:
+      field: First Name
+      value: Ada
+  - fill:
+      field: Last Name
+      value: Lovelace
+  - fill:
+      field: Zip/Postal Code
+      value: "10001"
+  - tap: Continue
+  - tap: Finish
+  - see: Thank you for your order!

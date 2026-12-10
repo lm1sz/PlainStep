@@ -1,0 +1,15 @@
+# Reusable sub-flow: log in through the side menu.
+# Accessibility labels come from Sauce Labs My Demo App (React Native).
+appId: com.saucelabs.mydemoapp.rn
+env:
+  USERNAME: bob@example.com
+  PASSWORD: "10203040"
+---
+- tapOn: "open menu"
+- tapOn: "menu item log in"
+- tapOn: "Username input field"
+- inputText: ${USERNAME}
+- tapOn: "Password input field"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Login button"

@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Two projects share one config:
+ *  - "web":      developer-written TypeScript tests (web/tests)
+ *  - "codeless": plain-YAML flows written by QA / PMs (web/codeless/flows)
+ */
+export default defineConfig({
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['junit', { outputFile: 'test-results/junit-web.xml' }],
+  ],
+  use: {
+    baseURL: process.env.BASE_URL ?? 'https://www.saucedemo.com',
+    // saucedemo uses data-test="..." attributes; getByTestId() reads them.
+    testIdAttribute: 'data-test',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'web', testDir: 'web/tests', use: { ...devices['Desktop Chrome'] } },
+    { name: 'codeless', testDir: 'web/codeless', testMatch: 'codeless.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    // Uncomment for cross-browser runs:
+    // { name: 'web-firefox', testDir: 'web/tests', use: { ...devices['Desktop Firefox'] } },
+    // { name: 'web-webkit',  testDir: 'web/tests', use: { ...devices['Desktop Safari'] } },
+  ],
+});

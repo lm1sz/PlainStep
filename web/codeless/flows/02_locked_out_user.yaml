@@ -1,0 +1,8 @@
+name: Locked-out user sees an error
+env:
+  USERNAME: locked_out_user
+steps:
+  - runFlow: common/login.yaml
+  - seeText:
+      field: { id: error }
+      text: Sorry, this user has been locked out.

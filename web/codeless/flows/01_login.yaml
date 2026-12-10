@@ -1,0 +1,6 @@
+name: Standard user can log in
+tags: [smoke]
+steps:
+  - runFlow: common/login.yaml
+  - seeUrl: inventory
+  - see: Products

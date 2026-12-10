@@ -1,0 +1,14 @@
+# Reusable sub-flow. Other flows call it with:  - runFlow: common/login.yaml
+name: Log in
+env:
+  USERNAME: standard_user
+  PASSWORD: secret_sauce
+steps:
+  - open: /
+  - fill:
+      field: Username
+      value: ${USERNAME}
+  - fill:
+      field: Password
+      value: ${PASSWORD}
+  - tap: Login

@@ -1,0 +1,9 @@
+appId: com.saucelabs.mydemoapp.rn
+name: Registered user can log in
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- runFlow: ../subflows/login.yaml
+- assertVisible: "Products"
