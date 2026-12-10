@@ -1,0 +1,59 @@
+name: Results dashboard
+
+# Builds one modern results page for web, Android and iOS each time the web or
+# mobile workflow finishes. It reads the JUnit files those workflows upload, so
+# it runs from main's copy of this file (GitHub's rule for workflow_run).
+on:
+  workflow_run:
+    workflows: ["Web E2E (Playwright)", "Mobile E2E (Maestro)"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: dashboard-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download the latest results for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          latest() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$SHA&per_page=1" \
+              --jq '.workflow_runs[0].id // empty'
+          }
+          fetch() { # run-id artifact-name folder
+            [ -n "$1" ] && gh run download "$1" -R "$GITHUB_REPOSITORY" -n "$2" -D "results/$3" 2>/dev/null \
+              || echo "No $2 results for this commit yet"
+          }
+          WEB=$(latest web.yml); MOBILE=$(latest mobile.yml)
+          fetch "$WEB" web-test-results web
+          fetch "$MOBILE" maestro-android android
+          fetch "$MOBILE" maestro-ios ios
+      - name: Build the dashboard
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node reporting/dashboard.mts --out dashboard/index.html \
+            --commit "$SHA" --branch "$BRANCH" --run-url "$RUN_URL" --summary "$GITHUB_STEP_SUMMARY" \
+            Web=results/web/junit-web.xml Android=results/android/junit.xml iOS=results/ios/junit.xml
+      - name: Upload the dashboard
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-dashboard
+          path: dashboard/
+          retention-days: 14

@@ -1,6 +1,6 @@
 # Codeless E2E automation
 
-One repo, one CI pipeline, two ways to write tests:
+End-to-end tests for web and mobile in one repo and one CI pipeline, with two ways to write them:
 
 | Who | Web (Playwright) | Mobile, Android + iOS (Maestro) |
 | --- | --- | --- |
@@ -17,8 +17,13 @@ npm ci
 npx playwright install chromium
 npm run test:web          # all web tests (code + codeless)
 npm run test:web:codeless # only the YAML flows
-npm run report:web        # open the HTML report
+npm run report:web        # open Playwright's detailed HTML report
+npm run report:dashboard  # build the results dashboard in dashboard/index.html
 ```
+
+In CI, the `dashboard.yml` workflow builds one results page for web, Android and
+iOS after each test run (light and dark mode) and uploads it as the
+`e2e-dashboard` artifact, with a short table in the run summary.
 
 ## A codeless web test
 
@@ -78,5 +83,5 @@ GitHub Actions runs on every push and PR:
 
 ## Status
 
-- Web: type-checked; 8 tests (4 TypeScript, 4 codeless). First real run happens in CI.
-- Mobile: element labels follow the demo app's accessibility ids and need confirming on the first CI run.
+- Web: 8 tests (4 TypeScript, 4 codeless YAML), type-checked and passing in CI on every push.
+- Mobile: 5 Maestro flows run on an Android emulator on every push and on an iPhone simulator on main. Check the Actions tab for the latest result.

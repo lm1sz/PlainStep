@@ -9,6 +9,7 @@
     "test:web:code": "playwright test --project=web",
     "record:web": "playwright codegen https://www.saucedemo.com",
     "report:web": "playwright show-report",
+    "report:dashboard": "node reporting/dashboard.mts --out dashboard/index.html Web=test-results/junit-web.xml",
     "test:mobile": "maestro test mobile/.maestro",
     "studio:mobile": "maestro studio",
     "typecheck": "tsc --noEmit"
