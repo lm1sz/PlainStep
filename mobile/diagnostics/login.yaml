@@ -1,5 +1,5 @@
 appId: com.saucelabs.mydemoapp.rn
 ---
 - runFlow: ../.maestro/subflows/launch.yaml
-- runFlow: ../.maestro/subflows/login.yaml
+- runFlow: { file: ../.maestro/subflows/login.yaml, env: { USERNAME: bob@example.com, PASSWORD: "10203040" } }
 - waitForAnimationToEnd

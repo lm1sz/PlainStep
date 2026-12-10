@@ -69,6 +69,11 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" mobile/apps/MyRNDemoApp.app
+      - name: Warm up the app (first launch on a fresh simulator is slow)
+        run: |
+          xcrun simctl launch "$SIM_UDID" com.saucelabs.mydemoapp.rn
+          sleep 45
+          xcrun simctl terminate "$SIM_UDID" com.saucelabs.mydemoapp.rn || true
       - name: Run flows on iOS simulator
         run: |
           mkdir -p mobile/report/ios
