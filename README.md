@@ -1,4 +1,4 @@
-# Codeless E2E automation PoC
+# Codeless E2E automation
 
 One repo, one CI pipeline, two ways to write tests:
 
