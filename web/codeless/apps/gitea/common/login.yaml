@@ -1,0 +1,14 @@
+# Shared sub-flow:  - runFlow: common/login.yaml
+name: Sign in to Gitea
+env:
+  GITEA_USER: e2e
+steps:
+  - open: /user/login
+  - fill:
+      field: Username or Email Address
+      value: ${GITEA_USER}
+  - fill:
+      field: Password
+      value: ${GITEA_PASSWORD}
+  - tap: { role: button, name: Sign In }
+  - notSee: { role: button, name: Sign In }

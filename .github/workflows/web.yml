@@ -22,7 +22,7 @@ jobs:
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - name: Run code + codeless web tests
-        run: npx playwright test
+        run: npx playwright test --project=web --project=codeless
       - name: Upload HTML report
         if: always()
         uses: actions/upload-artifact@v7

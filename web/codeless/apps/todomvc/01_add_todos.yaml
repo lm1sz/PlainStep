@@ -1,0 +1,20 @@
+name: Add todos and see the counter
+tags: [smoke]
+steps:
+  - open: ./
+  - fill:
+      field: What needs to be done?
+      value: Buy milk
+  - press: Enter
+  - fill:
+      field: What needs to be done?
+      value: Walk the dog
+  - press: Enter
+  - count:
+      field: { id: todo-item }
+      is: 2
+  - see: Buy milk
+  - see: Walk the dog
+  - seeText:
+      field: { id: footer }
+      text: 2 items left

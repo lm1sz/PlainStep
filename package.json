@@ -4,7 +4,8 @@
   "private": true,
   "description": "Codeless + TypeScript E2E automation: Playwright (web) and Maestro (Android/iOS)",
   "scripts": {
-    "test:web": "playwright test",
+    "test:web": "playwright test --project=web --project=codeless",
+    "test:real-apps": "playwright test --project=real-apps",
     "test:web:codeless": "playwright test --project=codeless",
     "test:web:code": "playwright test --project=web",
     "record:web": "playwright codegen https://www.saucedemo.com",

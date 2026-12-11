@@ -5,4 +5,5 @@ blob-report/
 mobile/apps/
 mobile/report/
 *.log
+mobile/real-apps/apps/
 dashboard/

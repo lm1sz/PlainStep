@@ -43,10 +43,36 @@ steps:
 ```
 
 Steps: `open`, `tap`, `fill`, `select`, `see`, `notSee`, `seeText`, `seeUrl`,
-`count`, `runFlow`, `wait`. Targets are visible text, or `{ id: ... }` for a
-`data-test` attribute. `{ label: ... }`, `{ placeholder: ... }`, `{ text: ... }` and
+`count`, `press`, `check`, `uncheck`, `hover`, `runFlow`, `wait`. Targets are
+visible text, or `{ id: ... }` for a test id attribute (`data-test` by default).
+`{ label: ... }`, `{ placeholder: ... }`, `{ text: ... }` and
 `{ role: ..., name: ... }` match the whole text; add `exact: false` to match part of it.
+Add `in: Some text` to an object target to look only inside the list item or
+table row containing that text, e.g. `check: { role: checkbox, in: Buy milk }`.
+`${UNIQUE}` is a fresh value per test for data that must not collide between runs.
 Developers add new step types in `web/codeless/steps.ts`.
+
+## Real open-source apps
+
+The same runner is exercised against real projects from GitHub:
+
+| App | Where | Flows |
+| --- | --- | --- |
+| [TodoMVC](https://github.com/tastejs/todomvc) (React) | public site | `web/codeless/apps/todomvc/` |
+| [Gitea](https://github.com/go-gitea/gitea) | official Docker image on localhost | `web/codeless/apps/gitea/` |
+| [Fossify Calculator](https://github.com/FossifyOrg/Calculator) | release APK on an Android emulator | `mobile/real-apps/fossify-calculator/` |
+
+Each web app is a folder with an `app.yaml` (`name`, `baseUrl`, optional
+`baseUrlEnv` and `testIdAttribute`) and one YAML flow per file; shared
+sub-flows go in its `common/` folder. Flows are tagged with the folder name.
+
+```bash
+npm run test:real-apps -- --grep @todomvc
+# Gitea: start it first (see .github/workflows/real-apps.yml), then
+E2E_GITEA_PASSWORD=... npm run test:real-apps -- --grep @gitea
+```
+
+CI: `real-apps.yml` runs all three on pushes to main, PRs and on demand.
 
 A few details:
 

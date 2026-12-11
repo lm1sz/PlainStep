@@ -1,0 +1,6 @@
+name: Admin signs in and sees the dashboard
+tags: [smoke]
+steps:
+  - runFlow: common/login.yaml
+  - seeUrl: { matches: "^https?://[^/]+/$" }   # the dashboard, on whatever host/port Gitea runs
+  - see: { role: main, name: e2e - Dashboard }

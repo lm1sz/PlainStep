@@ -1,0 +1,10 @@
+appId: org.fossify.math
+name: Clear resets the display
+---
+- runFlow: ../subflows/launch.yaml
+- tapOn: { id: ".*btn_9" }
+- tapOn: { id: ".*btn_9" }
+- longPressOn: { id: ".*btn_clear" }
+- assertVisible:
+    id: ".*result"
+    text: "0"

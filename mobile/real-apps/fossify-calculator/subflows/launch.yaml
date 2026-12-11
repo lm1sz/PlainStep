@@ -1,0 +1,15 @@
+# Start the calculator fresh and dismiss first-run dialogs if any show up.
+appId: org.fossify.math
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+- tapOn:
+    text: "OK"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: ".*btn_equals"
+    timeout: 30000

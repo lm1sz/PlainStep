@@ -1,0 +1,98 @@
+name: Real apps E2E
+
+# The same codeless runner pointed at real open-source applications:
+#   - TodoMVC (tastejs/todomvc), public site
+#   - Gitea (go-gitea/gitea), started from its official Docker image
+#   - Fossify Calculator (FossifyOrg/Calculator), release APK on an Android emulator
+# iOS is left out on purpose: macOS minutes cost 10x.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITEA_URL: http://localhost:3000
+      E2E_GITEA_PASSWORD: e2e-Passw0rd!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start Gitea
+        run: |
+          docker run -d --name gitea -p 3000:3000 \
+            -e GITEA__security__INSTALL_LOCK=true \
+            -e GITEA__database__DB_TYPE=sqlite3 \
+            -e GITEA__server__ROOT_URL=$GITEA_URL/ \
+            -e GITEA__service__DISABLE_REGISTRATION=true \
+            gitea/gitea:28.4.0
+          for i in $(seq 1 60); do curl -fs "$GITEA_URL/api/healthz" >/dev/null && break; sleep 2; done
+          docker exec -u git gitea gitea admin user create --admin --username e2e \
+            --password "$E2E_GITEA_PASSWORD" --email e2e@example.com --must-change-password=false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run real-app flows
+        run: npx playwright test --project=real-apps
+      - name: Gitea logs
+        if: failure()
+        run: docker logs gitea 2>&1 | tail -50
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-apps-web-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Download real app APKs
+        run: ./mobile/real-apps/download-apps.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Run Fossify Calculator flows on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install mobile/real-apps/apps/fossify-calculator.apk
+            mkdir -p mobile/report/real-apps
+            maestro test mobile/real-apps/fossify-calculator --format junit --output mobile/report/real-apps/junit.xml --test-output-dir mobile/report/real-apps || (maestro hierarchy | grep -E '"(text|resource-id|accessibilityText)"' | sort -u | head -80; exit 1)
+      - name: Upload Android results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-apps-android
+          path: mobile/report/real-apps/
+          retention-days: 14

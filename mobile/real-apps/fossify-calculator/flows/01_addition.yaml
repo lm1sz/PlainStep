@@ -1,0 +1,13 @@
+appId: org.fossify.math
+name: Add two numbers
+tags:
+  - smoke
+---
+- runFlow: ../subflows/launch.yaml
+- tapOn: { id: ".*btn_7" }
+- tapOn: { id: ".*btn_plus" }
+- tapOn: { id: ".*btn_8" }
+- tapOn: { id: ".*btn_equals" }
+- assertVisible:
+    id: ".*result"
+    text: "15"

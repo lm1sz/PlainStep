@@ -1,0 +1,5 @@
+# Gitea (github.com/go-gitea/gitea), self-hosted Git service. CI starts the
+# official Docker image on localhost:3000 and creates the e2e admin user.
+name: Gitea
+baseUrl: http://localhost:3000
+baseUrlEnv: GITEA_URL

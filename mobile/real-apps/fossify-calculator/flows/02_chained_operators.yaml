@@ -1,0 +1,17 @@
+appId: org.fossify.math
+name: Operators chain left to right
+# Fossify works out 2+3 as soon as x is tapped, so 2 + 3 x 4 gives 20 (not 14).
+---
+- runFlow: ../subflows/launch.yaml
+- tapOn: { id: ".*btn_2" }
+- tapOn: { id: ".*btn_plus" }
+- tapOn: { id: ".*btn_3" }
+- tapOn: { id: ".*btn_multiply" }
+- tapOn: { id: ".*btn_4" }
+- tapOn: { id: ".*btn_equals" }
+- assertVisible:
+    id: ".*result"
+    text: "20"
+- assertVisible:
+    id: ".*formula"
+    text: "5×4"

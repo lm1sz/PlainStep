@@ -1,0 +1,22 @@
+name: Complete a todo and filter the list
+steps:
+  - open: ./
+  - fill:
+      field: What needs to be done?
+      value: Buy milk
+  - press: Enter
+  - fill:
+      field: What needs to be done?
+      value: Walk the dog
+  - press: Enter
+  - check: { role: checkbox, in: Buy milk }
+  - seeText:
+      field: { id: footer }
+      text: 1 item left
+  - tap: Active
+  - seeUrl: "#/active"
+  - notSee: Buy milk
+  - see: Walk the dog
+  - tap: Completed
+  - see: Buy milk
+  - notSee: Walk the dog

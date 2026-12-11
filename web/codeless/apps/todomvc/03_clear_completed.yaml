@@ -1,0 +1,13 @@
+name: Clear completed todos
+steps:
+  - open: ./
+  - fill:
+      field: What needs to be done?
+      value: Buy milk
+  - press: Enter
+  - check: { role: checkbox, in: Buy milk }
+  - tap: Clear completed
+  - notSee: Buy milk
+  - count:
+      field: { id: todo-item }
+      is: 0

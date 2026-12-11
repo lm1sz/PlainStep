@@ -1,0 +1,5 @@
+# Fossify Calculator (github.com/FossifyOrg/Calculator), a real open-source Android app.
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: true

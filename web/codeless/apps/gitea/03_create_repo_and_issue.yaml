@@ -1,0 +1,19 @@
+name: Create a repository and open an issue
+tags: [smoke]
+env:
+  REPO: e2e-${UNIQUE}
+steps:
+  - runFlow: common/login.yaml
+  - open: /repo/create
+  - fill:
+      field: Repository Name
+      value: ${REPO}
+  - tap: { role: button, name: Create Repository }
+  - seeUrl: { matches: "/e2e/${REPO}$" }
+  - open: /e2e/${REPO}/issues/new
+  - fill:
+      field: Title
+      value: Checkout button does nothing on Safari
+  - tap: { role: button, name: Create Issue }
+  - seeUrl: { matches: "/e2e/${REPO}/issues/1$" }
+  - see: { text: Checkout button does nothing on Safari, exact: false }
