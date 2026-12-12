@@ -1,12 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Two projects share one config:
+ * Projects in this config:
  *  - "web":      developer-written TypeScript tests (web/tests)
  *  - "codeless": plain-YAML flows written by QA / PMs (web/codeless/flows)
  *  - "real-apps": the same YAML flows against real open-source apps
  *                 (web/codeless/apps/<app>), each with its own base URL.
  *                 Runs in real-apps.yml (npm run test:real-apps).
+ *  - "lint-flows": checks every YAML flow against flow.schema.json, no browser
+ *                 (npm run lint:flows).
  */
 export default defineConfig({
   timeout: 30_000,
@@ -30,6 +32,7 @@ export default defineConfig({
   projects: [
     { name: 'web', testDir: 'web/tests', use: { ...devices['Desktop Chrome'] } },
     { name: 'codeless', testDir: 'web/codeless', testMatch: 'codeless.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'lint-flows', testDir: 'web/codeless', testMatch: 'lint.spec.ts' },
     { name: 'real-apps', testDir: 'web/codeless', testMatch: 'apps.spec.ts', use: { ...devices['Desktop Chrome'] } },
     // Uncomment for cross-browser runs:
     // { name: 'web-firefox', testDir: 'web/tests', use: { ...devices['Desktop Firefox'] } },

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import YAML from 'yaml';
+import { assertValidFlow } from './validate';
 
 /** Optional modifiers any object target can carry. */
 interface Scope {
@@ -91,12 +92,11 @@ function builtIns(): Record<string, string> {
   return { UNIQUE: `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` };
 }
 
+/** Read a flow and check it against flow.schema.json (file, step number and problem on error). */
 export function loadFlow(file: string): Flow {
-  const flow = YAML.parse(fs.readFileSync(file, 'utf8')) as Flow;
-  if (!flow?.name || !Array.isArray(flow.steps)) {
-    throw new Error(`${path.basename(file)}: a flow needs "name" and a list of "steps"`);
-  }
-  return flow;
+  const flow: unknown = YAML.parse(fs.readFileSync(file, 'utf8'));
+  assertValidFlow(flow, file);
+  return flow as Flow;
 }
 
 function lookup(key: string, env: FlowEnv): string {

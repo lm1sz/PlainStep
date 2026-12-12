@@ -8,6 +8,7 @@
     "test:real-apps": "playwright test --project=real-apps",
     "test:web:codeless": "playwright test --project=codeless",
     "test:web:code": "playwright test --project=web",
+    "lint:flows": "playwright test --project=lint-flows --reporter=list",
     "record:web": "playwright codegen https://www.saucedemo.com",
     "report:web": "playwright show-report",
     "report:dashboard": "node reporting/dashboard.mts --out dashboard/index.html Web=test-results/junit-web.xml",
@@ -17,8 +18,12 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
     "typescript": "^7.0.2",
     "yaml": "^2.6.0"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/surkuar/codeless-e2e/web/codeless/flow.schema.json",
+  "title": "Codeless web flow",
+  "description": "A web test written as plain steps. Used by the editor (autocomplete, red squiggles) and checked again when a flow is loaded.",
+  "type": "object",
+  "required": ["name", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "description": "What the flow checks, in plain words. Shown as the test title." },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Labels such as smoke. Run one tag with --grep @smoke."
+    },
+    "env": { "$ref": "#/definitions/env" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/step" },
+      "description": "The steps, one action per line, each starting with -"
+    }
+  },
+  "definitions": {
+    "env": {
+      "type": "object",
+      "description": "Values for ${VAR} placeholders in the steps.",
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "text": { "type": ["string", "number"] },
+    "target": {
+      "description": "What to act on: visible text, a button/link name or a field label, or an object such as { id: ... }, { label: ... }, { role: button, name: ... }.",
+      "type": ["string", "object"],
+      "minLength": 1,
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Test id attribute (data-test by default)." },
+        "label": { "type": "string", "minLength": 1, "description": "Field label." },
+        "placeholder": { "type": "string", "minLength": 1, "description": "Field placeholder." },
+        "text": { "$ref": "#/definitions/text", "description": "Visible text." },
+        "role": {
+          "type": "string",
+          "description": "ARIA role, e.g. button, link, checkbox, heading, main.",
+          "enum": [
+            "alert", "alertdialog", "application", "article", "banner", "blockquote", "button", "caption", "cell",
+            "checkbox", "code", "columnheader", "combobox", "complementary", "contentinfo", "definition", "deletion",
+            "dialog", "directory", "document", "emphasis", "feed", "figure", "form", "generic", "grid", "gridcell",
+            "group", "heading", "img", "insertion", "link", "list", "listbox", "listitem", "log", "main", "marquee",
+            "math", "meter", "menu", "menubar", "menuitem", "menuitemcheckbox", "menuitemradio", "navigation", "none",
+            "note", "option", "paragraph", "presentation", "progressbar", "radio", "radiogroup", "region", "row",
+            "rowgroup", "rowheader", "scrollbar", "search", "searchbox", "separator", "slider", "spinbutton", "status",
+            "strong", "subscript", "superscript", "switch", "tab", "table", "tablist", "tabpanel", "term", "textbox",
+            "time", "timer", "toolbar", "tooltip", "tree", "treegrid", "treeitem"
+          ]
+        },
+        "name": { "type": "string", "description": "Accessible name, used with role." },
+        "exact": { "type": "boolean", "description": "Whole-text match (default true). Set false to match part of the text." },
+        "in": { "type": "string", "minLength": 1, "description": "Look only inside the list item or table row that contains this text." }
+      },
+      "dependencies": { "name": ["role"] },
+      "if": { "type": "object" },
+      "then": {
+        "oneOf": [
+          { "required": ["id"] },
+          { "required": ["label"] },
+          { "required": ["placeholder"] },
+          { "required": ["text"] },
+          { "required": ["role"] }
+        ]
+      }
+    },
+    "step": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "open": { "type": "string", "minLength": 1, "description": "Go to a URL or a path on the app's base URL." },
+        "tap": { "$ref": "#/definitions/target", "description": "Click a button, link or text." },
+        "fill": {
+          "type": "object",
+          "description": "Type a value into a field.",
+          "required": ["field", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "field": { "$ref": "#/definitions/target" },
+            "value": { "type": ["string", "number", "boolean"] }
+          }
+        },
+        "select": {
+          "type": "object",
+          "description": "Choose an option in a dropdown. field is optional: without it, the dropdown that offers the option is used.",
+          "required": ["option"],
+          "additionalProperties": false,
+          "properties": {
+            "field": { "$ref": "#/definitions/target" },
+            "option": { "$ref": "#/definitions/text" }
+          }
+        },
+        "see": { "$ref": "#/definitions/target", "description": "Check that something is visible." },
+        "notSee": { "$ref": "#/definitions/target", "description": "Check that something is not visible." },
+        "seeText": {
+          "type": "object",
+          "description": "Check that an element contains some text.",
+          "required": ["field", "text"],
+          "additionalProperties": false,
+          "properties": {
+            "field": { "$ref": "#/definitions/target" },
+            "text": { "$ref": "#/definitions/text" }
+          }
+        },
+        "seeUrl": {
+          "description": "Check the address bar: a plain value is part of the URL, { matches: ... } is a regular expression.",
+          "type": ["string", "object"],
+          "minLength": 1,
+          "additionalProperties": false,
+          "properties": { "matches": { "type": "string", "minLength": 1 } },
+          "if": { "type": "object" },
+          "then": { "required": ["matches"] }
+        },
+        "count": {
+          "type": "object",
+          "description": "Check how many elements match.",
+          "required": ["field", "is"],
+          "additionalProperties": false,
+          "properties": {
+            "field": { "$ref": "#/definitions/target" },
+            "is": { "type": ["integer", "string"], "minimum": 0 }
+          }
+        },
+        "press": { "type": "string", "minLength": 1, "description": "Press a key such as Enter or Escape." },
+        "check": { "$ref": "#/definitions/target", "description": "Tick a checkbox." },
+        "uncheck": { "$ref": "#/definitions/target", "description": "Untick a checkbox." },
+        "hover": { "$ref": "#/definitions/target", "description": "Move the mouse over an element." },
+        "runFlow": {
+          "description": "Run a shared sub-flow, e.g. common/login.yaml, optionally with env values.",
+          "type": ["string", "object"],
+          "minLength": 1,
+          "additionalProperties": false,
+          "properties": {
+            "file": { "type": "string", "minLength": 1 },
+            "env": { "$ref": "#/definitions/env" }
+          },
+          "if": { "type": "object" },
+          "then": { "required": ["file"] }
+        },
+        "wait": { "type": "integer", "minimum": 0, "description": "Pause for this many milliseconds (prefer a see step)." }
+      }
+    }
+  }
+}

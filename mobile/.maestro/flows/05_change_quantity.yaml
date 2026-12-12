@@ -1,5 +1,5 @@
 appId: com.saucelabs.mydemoapp.rn
-name: Shopper changes the quantity before adding to cart
+name: Shopper adds two backpacks using the quantity counter
 ---
 - runFlow: ../subflows/launch.yaml
 - runFlow:
@@ -10,4 +10,18 @@ name: Shopper changes the quantity before adding to cart
     file: ../subflows/tap_id.yaml
     env:
       ID: "counter plus button"
-- assertVisible: "2"
+# The counter itself shows 2 (a plain assertVisible: "2" would pass on any "2"
+# on screen, such as a price or a rating).
+- runFlow:
+    file: ../subflows/assert_text_in_id.yaml
+    env:
+      ID: "counter amount"
+      TEXT: "2"
+- runFlow:
+    file: ../subflows/tap_id.yaml
+    env:
+      ID: "Add To Cart button"
+- runFlow: ../subflows/open_cart.yaml
+# The cart footer counts both backpacks ("1 item" if only one was added).
+- assertVisible: "Sauce Labs Backpack"
+- assertVisible: "2 items"

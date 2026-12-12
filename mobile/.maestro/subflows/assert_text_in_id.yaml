@@ -1,0 +1,27 @@
+# Reusable sub-flow: check the text shown inside one element, found by the app's
+# test id, so a common value such as "2" can't match something else on screen.
+# Same platform split as tap_id.yaml: React Native exposes a test id as
+# accessibility text on Android and as the element id on iOS.
+#   - runFlow:
+#       file: ../subflows/assert_text_in_id.yaml
+#       env:
+#         ID: "counter amount"
+#         TEXT: "2"
+appId: com.saucelabs.mydemoapp.rn
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: ${TEXT}
+          childOf:
+            text: ${ID}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: ${TEXT}
+          childOf:
+            id: ${ID}

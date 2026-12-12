@@ -12,11 +12,14 @@ Sauce Labs [My Demo App RN v1.3.0](https://github.com/saucelabs/my-demo-app-rn/r
 
 ## Quick start (web)
 
+Node 26 (the version in `.nvmrc`; `nvm use` or `fnm use` picks it up). CI uses the same file.
+
 ```bash
 npm ci
 npx playwright install chromium
 npm run test:web          # all web tests (code + codeless)
 npm run test:web:codeless # only the YAML flows
+npm run lint:flows        # check every YAML flow for mistakes, no browser needed
 npm run report:web        # open Playwright's detailed HTML report
 npm run report:dashboard  # build the results dashboard in dashboard/index.html
 ```
@@ -50,7 +53,13 @@ visible text, or `{ id: ... }` for a test id attribute (`data-test` by default).
 Add `in: Some text` to an object target to look only inside the list item or
 table row containing that text, e.g. `check: { role: checkbox, in: Buy milk }`.
 `${UNIQUE}` is a fresh value per test for data that must not collide between runs.
-Developers add new step types in `web/codeless/steps.ts`.
+Developers add new step types in `web/codeless/steps.ts` and in `web/codeless/flow.schema.json`.
+
+Every flow is checked against `web/codeless/flow.schema.json` before it runs, so a
+typo fails with the file, step number and problem (for example
+`step 4: unknown action "taps" (did you mean "tap"?)`, or two actions on one line).
+In VS Code, install the recommended YAML extension: flows then get autocomplete and
+red squiggles as you type. `npm run lint:flows` checks all flows at once.
 
 ## Real open-source apps
 
@@ -102,10 +111,12 @@ See [mobile/README.md](mobile/README.md).
 
 ## CI
 
-GitHub Actions runs on every push and PR:
+GitHub Actions runs on pushes and PRs that touch the files each workflow tests
+(path filters), plus a nightly run and Run workflow on demand. A new push to a PR
+cancels that PR's older run. Maestro is pinned (`MAESTRO_VERSION`) and cached.
 
-- `web.yml`: type check, then all Playwright tests; HTML report, traces and videos uploaded as artifacts.
-- `mobile.yml`: the same Maestro flows on an Android emulator (Linux) on every push and PR, and on an iPhone simulator (macOS) on pushes to main, nightly and on demand (Actions > Mobile E2E > Run workflow, where you can also pick the macOS image), to save macOS minutes. If the iOS job never gets a macOS runner, the `ios-ran` check fails so the gap is visible. JUnit results and screenshots uploaded.
+- `web.yml`: type check, flow check (`lint:flows`), then all Playwright tests; HTML report, traces and videos uploaded as artifacts.
+- `mobile.yml`: the same Maestro flows on an Android emulator (Linux) on pushes and PRs, and on an iPhone simulator (macOS) on pushes to main, nightly and on demand (Actions > Mobile E2E > Run workflow, where you can also pick the macOS image), to save macOS minutes. If the iOS job never gets a macOS runner, the `ios-ran` check fails so the gap is visible. JUnit results and screenshots uploaded.
 
 ## Status
 

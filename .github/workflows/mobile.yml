@@ -1,9 +1,19 @@
 name: Mobile E2E (Maestro)
 
+# Runs only when the mobile flows or this workflow change; the nightly run
+# covers new app or simulator behaviour.
 on:
   push:
     branches: [main]
+    paths:
+      - 'mobile/.maestro/**'
+      - 'mobile/scripts/**'
+      - '.github/workflows/mobile.yml'
   pull_request:
+    paths:
+      - 'mobile/.maestro/**'
+      - 'mobile/scripts/**'
+      - '.github/workflows/mobile.yml'
   # Nightly run (07:00 UTC) so iOS is covered even on days without a push,
   # at an hour when macOS runners are less busy.
   schedule:
@@ -15,6 +25,18 @@ on:
         type: choice
         default: macos-15
         options: [macos-15, macos-26, macos-15-intel]
+
+# A new push to a pull request cancels that PR's older, still-running run.
+# Runs on main are never cancelled, so every merged commit gets a result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Pinned so a new Maestro release can't break the flows without a change here.
+# To upgrade, bump this (the install script reads MAESTRO_VERSION) and check
+# both platforms. Releases: https://github.com/mobile-dev-inc/maestro/releases
+env:
+  MAESTRO_VERSION: 2.13.0
 
 jobs:
   android:
@@ -31,10 +53,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Install Maestro
+      - name: Cache Maestro ${{ env.MAESTRO_VERSION }}
+        id: maestro-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.maestro
+          key: maestro-${{ runner.os }}-${{ env.MAESTRO_VERSION }}
+      - name: Install Maestro ${{ env.MAESTRO_VERSION }}
+        if: steps.maestro-cache.outputs.cache-hit != 'true'
+        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: Put Maestro on the PATH
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
       - name: Download demo app
         run: ./mobile/scripts/download-apps.sh
       - name: Run flows on Android emulator
@@ -72,10 +103,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Install Maestro
+      - name: Cache Maestro ${{ env.MAESTRO_VERSION }}
+        id: maestro-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.maestro
+          key: maestro-${{ runner.os }}-${{ env.MAESTRO_VERSION }}
+      - name: Install Maestro ${{ env.MAESTRO_VERSION }}
+        if: steps.maestro-cache.outputs.cache-hit != 'true'
+        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: Put Maestro on the PATH
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
       - name: Download demo app
         run: ./mobile/scripts/download-apps.sh
       - name: Boot an iPhone simulator and install the app

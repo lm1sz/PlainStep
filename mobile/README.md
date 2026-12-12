@@ -7,8 +7,9 @@ which uses the same app id (`com.saucelabs.mydemoapp.rn`) on both platforms.
 ## Run locally
 
 ```bash
-# 1. Install Maestro (macOS / Linux / WSL)
-curl -fsSL "https://get.maestro.mobile.dev" | bash
+# 1. Install Maestro (macOS / Linux / WSL), the same version CI uses
+#    (MAESTRO_VERSION in .github/workflows/mobile.yml)
+curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION=2.13.0 bash
 
 # 2. Get the demo app
 ./mobile/scripts/download-apps.sh

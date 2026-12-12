@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from '@playwright/test';
-import { APPS_DIR, loadApp, loadFlow, runFlow } from './steps';
+import { APPS_DIR, loadApp, loadFlow, runFlow, type Flow } from './steps';
 
 const isFlow = (f: string) => (f.endsWith('.yaml') || f.endsWith('.yml')) && !f.startsWith('app.');
 
@@ -27,7 +27,17 @@ for (const folder of fs.readdirSync(APPS_DIR).sort()) {
     });
 
     for (const file of fs.readdirSync(dir).filter(isFlow).sort()) {
-      const flow = loadFlow(path.join(dir, file));
+      let flow: Flow;
+      try {
+        flow = loadFlow(path.join(dir, file));
+      } catch (err) {
+        // One bad file shows up as one failing test; the app's other flows still run.
+        const message = err instanceof Error ? err.message : String(err);
+        test(`${folder}/${file} (invalid flow)`, () => {
+          throw new Error(`Could not load ${folder}/${file}: ${message}`);
+        });
+        continue;
+      }
       const tags = [...appTags, ...(flow.tags ?? [])].map((t) => (t.startsWith('@') ? t : `@${t}`));
       test(`${flow.name} [${folder}/${file}]`, { tag: tags }, async ({ page }) => {
         await runFlow(page, flow, dir);

@@ -1,10 +1,36 @@
 name: Web E2E (Playwright)
 
+# Runs only when something the web tests depend on changes. The nightly run
+# covers the rest (e.g. saucedemo.com itself changing).
 on:
   push:
     branches: [main]
+    paths:
+      - 'web/**'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '.nvmrc'
+      - '.github/workflows/web.yml'
   pull_request:
+    paths:
+      - 'web/**'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '.nvmrc'
+      - '.github/workflows/web.yml'
+  schedule:
+    - cron: '0 6 * * *'
   workflow_dispatch:
+
+# A new push to a pull request cancels that PR's older, still-running run.
+# Runs on main are never cancelled, so every merged commit gets a result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   web:
@@ -14,12 +40,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Check dependencies for known vulnerabilities
         run: npm audit --audit-level=high
       - run: npm run typecheck
+      - name: Check codeless flows against the schema
+        run: npm run lint:flows
       - run: npx playwright install --with-deps chromium
       - name: Run code + codeless web tests
         run: npx playwright test --project=web --project=codeless
