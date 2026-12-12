@@ -5,11 +5,12 @@
   "description": "Codeless + TypeScript E2E automation: Playwright (web) and Maestro (Android/iOS)",
   "scripts": {
     "test:web": "playwright test --project=web --project=codeless",
+    "test:web:smoke": "playwright test --project=web --project=codeless --grep @smoke",
     "test:real-apps": "playwright test --project=real-apps",
     "test:web:codeless": "playwright test --project=codeless",
     "test:web:code": "playwright test --project=web",
     "lint:flows": "playwright test --project=lint-flows --reporter=list",
-    "record:web": "playwright codegen https://www.saucedemo.com",
+    "record:web": "node web/record.mts",
     "report:web": "playwright show-report",
     "report:dashboard": "node reporting/dashboard.mts --out dashboard/index.html Web=test-results/junit-web.xml",
     "test:mobile": "maestro test mobile/.maestro",

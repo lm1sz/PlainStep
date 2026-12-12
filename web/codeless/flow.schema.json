@@ -144,7 +144,8 @@
           "if": { "type": "object" },
           "then": { "required": ["file"] }
         },
-        "wait": { "type": "integer", "minimum": 0, "description": "Pause for this many milliseconds (prefer a see step)." }
+        "waitFor": { "$ref": "#/definitions/target", "description": "Wait until this shows (up to the test timeout), e.g. after a slow page load. Use this instead of wait." },
+        "wait": { "type": "integer", "minimum": 0, "description": "Fixed pause in milliseconds. Avoid: it makes tests slow and flaky. see and waitFor already wait for the page." }
       }
     }
   }

@@ -59,6 +59,7 @@ test.describe('flow checker', () => {
           { hover: 'Menu' },
           { runFlow: 'common/login.yaml' },
           { runFlow: { file: 'common/login.yaml', env: { USER: 'a' } } },
+          { waitFor: { id: 'inventory-list' } },
           { wait: 100 },
         ]),
       ),

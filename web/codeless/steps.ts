@@ -41,7 +41,8 @@ export type Step =
   | { uncheck: Target }
   | { hover: Target }
   | { runFlow: string | { file: string; env?: Record<string, string> } }
-  | { wait: number };
+  | { waitFor: Target } // wait until it shows; use instead of wait
+  | { wait: number }; // fixed pause, a common cause of flaky tests
 
 export interface Flow {
   name: string;
@@ -160,7 +161,8 @@ function locateIn(page: Page | Locator, target: Target, purpose: Purpose, many: 
     }
     return one(page.getByText(target, { exact: true }));
   }
-  if ('id' in target) return page.getByTestId(target.id);
+  // A test id shared by a list of items (e.g. every product name) means the first one.
+  if ('id' in target) return one(page.getByTestId(target.id));
   if ('label' in target) return page.getByLabel(target.label, { exact: target.exact ?? true });
   if ('placeholder' in target) return page.getByPlaceholder(target.placeholder, { exact: target.exact ?? true });
   if ('text' in target) return one(page.getByText(target.text, { exact: target.exact ?? true }));
@@ -249,8 +251,9 @@ async function runStep(page: Page, step: Step) {
   if ('check' in step) return locate(page, step.check, 'any').check();
   if ('uncheck' in step) return locate(page, step.uncheck, 'any').uncheck();
   if ('hover' in step) return locate(page, step.hover, 'any').hover();
+  if ('waitFor' in step) return locate(page, step.waitFor, 'any').waitFor({ state: 'visible' });
   if ('wait' in step) return page.waitForTimeout(step.wait);
   throw new Error(
-    `Unknown step "${Object.keys(step)[0]}". Supported: open, tap, fill, select, see, notSee, seeText, seeUrl, count, press, check, uncheck, hover, runFlow, wait`,
+    `Unknown step "${Object.keys(step)[0]}". Supported: open, tap, fill, select, see, notSee, seeText, seeUrl, count, press, check, uncheck, hover, runFlow, waitFor, wait`,
   );
 }

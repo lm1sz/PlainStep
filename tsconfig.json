@@ -9,5 +9,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "web/**/*.ts", "reporting/**/*.mts"]
+  "include": ["playwright.config.ts", "web/**/*.ts", "web/**/*.mts", "reporting/**/*.mts"]
 }

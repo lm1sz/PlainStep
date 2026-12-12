@@ -13,3 +13,18 @@ steps:
       field: { id: active-option }
       text: Price (low to high)
   - seeUrl: inventory.html
+  # The list is really re-ordered: cheapest first, then most expensive first.
+  - seeText:
+      field: { id: inventory-item-name }
+      text: Sauce Labs Onesie
+  - seeText:
+      field: { id: inventory-item-price }
+      text: $7.99
+  - select:
+      option: Price (high to low)
+  - seeText:
+      field: { id: inventory-item-name }
+      text: Sauce Labs Fleece Jacket
+  - seeText:
+      field: { id: inventory-item-price }
+      text: $49.99

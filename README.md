@@ -19,6 +19,8 @@ npm ci
 npx playwright install chromium
 npm run test:web          # all web tests (code + codeless)
 npm run test:web:codeless # only the YAML flows
+npm run test:web:smoke    # only tests tagged smoke (quick check)
+npm run record:web        # record steps against BASE_URL (default saucedemo.com)
 npm run lint:flows        # check every YAML flow for mistakes, no browser needed
 npm run report:web        # open Playwright's detailed HTML report
 npm run report:dashboard  # build the results dashboard in dashboard/index.html
@@ -46,13 +48,16 @@ steps:
 ```
 
 Steps: `open`, `tap`, `fill`, `select`, `see`, `notSee`, `seeText`, `seeUrl`,
-`count`, `press`, `check`, `uncheck`, `hover`, `runFlow`, `wait`. Targets are
-visible text, or `{ id: ... }` for a test id attribute (`data-test` by default).
+`count`, `press`, `check`, `uncheck`, `hover`, `runFlow`, `waitFor`, `wait`. Targets are
+visible text, or `{ id: ... }` for a test id attribute (`data-test` by default; the first one if several share it).
 `{ label: ... }`, `{ placeholder: ... }`, `{ text: ... }` and
 `{ role: ..., name: ... }` match the whole text; add `exact: false` to match part of it.
 Add `in: Some text` to an object target to look only inside the list item or
 table row containing that text, e.g. `check: { role: checkbox, in: Buy milk }`.
 `${UNIQUE}` is a fresh value per test for data that must not collide between runs.
+Every step already waits for its target (up to 5 s for `see`), so a fixed `wait`
+is rarely needed and makes tests slow and flaky. For a page that takes longer,
+use `waitFor: <target>`, which waits until the target shows.
 Developers add new step types in `web/codeless/steps.ts` and in `web/codeless/flow.schema.json`.
 
 Every flow is checked against `web/codeless/flow.schema.json` before it runs, so a
