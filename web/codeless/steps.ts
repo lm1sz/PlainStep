@@ -305,7 +305,7 @@ function indexOfUncovered(elements: Element[]): number {
 }
 
 /**
- * Choose the option in the first select offering this label. Waits for it with the page's
+ * Choose the option in the first visible select offering this label. Waits for it with the page's
  * action timeout, and holds on to that element, so dropdowns that come and go around it
  * can't redirect the step.
  */
@@ -322,8 +322,13 @@ async function selectByLabel(page: Page, label: string): Promise<void> {
           if (node.shadowRoot) yield* dropdowns(node.shadowRoot);
         }
       }
+      // Visible as Playwright means it: it takes up space and isn't visibility: hidden.
+      const visible = (el: Element) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility === 'visible';
+      };
       for (const select of dropdowns(document)) {
-        if (Array.from(select.options).some((option) => normalize(option.label) === expected)) {
+        if (visible(select) && Array.from(select.options).some((option) => normalize(option.label) === expected)) {
           return select.matches(':disabled') ? null : select;
         }
       }
@@ -331,7 +336,7 @@ async function selectByLabel(page: Page, label: string): Promise<void> {
     }, label, { polling: 100 }).catch((err: Error) => {
       if (err.name !== 'TimeoutError') throw err;
       throw new Error(
-        `No enabled dropdown offered the option ${JSON.stringify(label)} in time. Without "field", ` +
+        `No visible, enabled dropdown offered the option ${JSON.stringify(label)} in time. Without "field", ` +
           'option must be the full visible label (case-sensitive). To choose by value, add "field".',
         { cause: err },
       );

@@ -176,7 +176,7 @@ CI: `real-apps.yml` runs all three on pushes to main, PRs and on demand.
 A few details:
 
 - `select: { field: Sort by, option: Price (low to high) }` finds the dropdown by its
-  label. Leave `field` out to use the first dropdown that offers that option; `option`
+  label. Leave `field` out to use the first visible dropdown that offers that option; `option`
   must then be its full visible label (case-sensitive). To choose by value, add `field`.
 - `seeUrl: inventory.html` checks that the URL contains that text as written. For a
   regular expression use `seeUrl: { matches: "/inventory\\.html$" }`.

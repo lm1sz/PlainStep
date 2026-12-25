@@ -139,13 +139,36 @@ test.describe('select without a field', () => {
     await expect(page.getByRole('combobox', { name: 'Intended' })).toHaveValue('POST');
   });
 
-  test('finds the dropdown again if it is replaced while hidden', async ({ page }) => {
+  for (const style of ['display: none', 'visibility: hidden']) {
+    test(`passes over an earlier dropdown with ${style}`, async ({ page }) => {
+      await page.setContent(`
+        <select aria-label="Menu" style="${style}"><option>Choose</option><option>POST</option></select>
+        <select aria-label="Intended"><option>Choose</option><option>POST</option></select>
+      `);
+
+      await run(page, { select: { option: 'POST' } });
+
+      await expect(page.locator('[aria-label="Intended"]')).toHaveValue('POST');
+      await expect(page.locator('[aria-label="Menu"]')).toHaveValue('Choose');
+    });
+  }
+
+  test('waits for a matching dropdown to be shown', async ({ page }) => {
     await page.setContent('<select style="display: none"><option>Choose</option><option>POST</option></select>');
+    await page.evaluate(() => void setTimeout(() => (document.querySelector('select')!.style.display = ''), 250));
+
+    await run(page, { select: { option: 'POST' } });
+
+    await expect(page.locator('select')).toHaveValue('POST');
+  });
+
+  test('finds the dropdown again if it is replaced while its option is disabled', async ({ page }) => {
+    await page.setContent('<select><option>Choose</option><option disabled>POST</option></select>');
     await page.evaluate(() => {
       const original = document.querySelector('select')!;
       setTimeout(() => {
         const replacement = original.cloneNode(true) as HTMLSelectElement;
-        replacement.style.display = '';
+        replacement.options[1].disabled = false;
         original.replaceWith(replacement);
       }, 500);
     });
@@ -160,7 +183,7 @@ test.describe('select without a field', () => {
     page.setDefaultTimeout(500);
 
     await expect(run(page, { select: { option: 'US' } })).rejects.toThrow(
-      /No enabled dropdown offered the option "US".*full visible label.*add "field"/,
+      /No visible, enabled dropdown offered the option "US".*full visible label.*add "field"/,
     );
   });
 

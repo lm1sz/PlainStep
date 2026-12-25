@@ -13,6 +13,11 @@ All notable changes to PlainStep are listed here. Versions follow
   use `option: US dollars` or specify `field` to select by value. When present,
   the option's `label` attribute takes precedence over its text.
 
+### Fixed
+
+- Without `field`, `select` passes over hidden dropdowns that offer the same option,
+  such as one in a closed mobile menu.
+
 ## 0.2.0 (2026-12-25)
 
 - Security: values from `E2E_` variables no longer show in the HTML report, the JUnit
