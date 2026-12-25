@@ -93,6 +93,28 @@ test.describe('select without a field', () => {
   });
 });
 
+test.describe('select option value collisions', () => {
+  const html = `
+    <select aria-label="Currency">
+      <option value="">Choose</option>
+      <option value="US">US dollars</option>
+      <option value="country-us">US</option>
+    </select>
+  `;
+
+  test('fieldless selection uses visible text when another option value collides', async ({ page }) => {
+    await page.setContent(html);
+    await run(page, { select: { option: 'US' } });
+    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('country-us');
+  });
+
+  test('explicit field selection still accepts the option value', async ({ page }) => {
+    await page.setContent(html);
+    await run(page, { select: { field: 'Currency', option: 'US' } });
+    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('US');
+  });
+});
+
 test.describe('in: picks the right row', () => {
   const item = (text: string) => `<li>${text}<input type="checkbox" aria-label="${text}"></li>`;
   const box = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });
