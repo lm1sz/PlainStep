@@ -1,0 +1,112 @@
+name: Verify PlainStep option labels
+
+on:
+  push:
+    branches: [validate/select-label-46-v2]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: eab55d011d49b8e10ae711560412359dbadb7295
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint:flows
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Configure runner tests for all three browser engines
+        run: |
+          cat > review.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({
+            ...config,
+            outputDir: 'test-results-review',
+            reporter: [['list'], ['junit', { outputFile: 'review-results.xml' }]],
+            retries: 0,
+            projects: [
+              { name: 'review-chromium', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Chrome'] } },
+              { name: 'review-firefox', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Firefox'] } },
+              { name: 'review-webkit', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Safari'] } },
+            ],
+          });
+          TS
+      - name: Run all runner tests in Chromium, Firefox and WebKit
+        run: npx playwright test --config=review.config.ts
+      - name: Check label edge cases in each browser
+        run: |
+          cat > web/codeless/label-check.spec.ts <<'TS'
+          import { expect, test } from '@playwright/test';
+          import { runSteps } from './steps';
+          
+          for (const [name, label, option] of [
+            ['simple attribute', 'US', 'US'],
+            ['different case', 'Us', 'Us'],
+            ['tab and newline', ' A\n B\tC ', 'A B C'],
+            ['mixed spacing', ' a\u00a0\u2002b\ufeff', 'a  b'],
+            ['soft hyphen', 'P\u00adO\u200bST', 'POST'],
+            ['special characters', 'a[b].* (c) >> d', 'a[b].* (c) >> d'],
+            ['apostrophes and double quotes', `a'"b' c " >>`, `a'"b' c " >>`],
+            ['literal backslash', "a\\'b >> c", "a\\'b >> c"],
+            ['mixed slash and quotes with separator', `a\\'b" >> c`, `a\\'b" >> c`],
+            ['XPath punctuation', "a') or true() or ('", "a') or true() or ('"],
+            ['empty label fallback', '', 'US'],
+          ]) {
+            test(name, async ({ page }) => {
+              await page.setContent('<select id="a"><option value="">Choose</option><option label="us">US</option></select><select id="b"><option value="">Choose</option><optgroup label="Currencies"><option value="correct">US dollars</option></optgroup></select>');
+              await page.locator('#b option').last().evaluate((node, label) => {
+                node.setAttribute('label', label);
+                if (label === '') node.textContent = 'US';
+              }, label);
+              await runSteps(page, [{select:{option}}], {fixed:{}, defaults:{}});
+              await expect(page.locator('#a')).toHaveValue('');
+              await expect(page.locator('#b')).toHaveValue('correct');
+            });
+          }
+          test('first label wins against a later plain option', async ({ page }) => {
+            await page.setContent('<select id="a"><option value="">Choose</option><option value="ok" label="US">USA</option></select><select id="b"><option value="">Choose</option><option>US</option></select>');
+            await runSteps(page, [{select:{option:'US'}}], {fixed:{}, defaults:{}});
+            await expect(page.locator('#a')).toHaveValue('ok');
+            await expect(page.locator('#b')).toHaveValue('');
+          });
+          test('explicit field still selects by value with label overrides', async ({ page }) => {
+            await page.setContent('<select aria-label="A"><option value="">Choose</option><option value="US" label="Money">United States</option></select>');
+            await runSteps(page, [{select:{field:'A',option:'US'}}], {fixed:{}, defaults:{}});
+            await expect(page.locator('select')).toHaveValue('US');
+          });
+          test('waits for a late label change in a shadow root', async ({ page }) => {
+            await page.setContent('<div id="host"></div>');
+            await page.evaluate(() => {
+              const root = document.querySelector('#host')!.attachShadow({mode:'open'});
+              root.innerHTML = '<select><option value="">Choose</option><option value="ok" label="other">Text</option></select>';
+              setTimeout(() => root.querySelector('option:last-child')!.setAttribute('label','US'), 250);
+            });
+            await runSteps(page, [{select:{option:'US'}}], {fixed:{}, defaults:{}});
+            await expect(page.locator('select')).toHaveValue('ok');
+          });
+          test('plain text still wins despite an aria-label', async ({ page }) => {
+            await page.setContent('<select id="a"><option value="">Choose</option><option aria-label="US">USA</option></select><select id="b"><option value="">Choose</option><option aria-label="USA">US</option></select>');
+            await runSteps(page, [{select:{option:'US'}}], {fixed:{}, defaults:{}});
+            await expect(page.locator('#a')).toHaveValue('');
+            await expect(page.locator('#b')).toHaveValue('US');
+          });
+          TS
+          sed -i "s/steps.spec.ts/label-check.spec.ts/g" review.config.ts
+          npx playwright test --config=review.config.ts --timeout=8000
+          rm web/codeless/label-check.spec.ts review.config.ts
+      - name: Build and verify the installed package
+        run: |
+          npm run build
+          npm run test:package
