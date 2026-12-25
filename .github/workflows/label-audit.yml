@@ -1,0 +1,53 @@
+name: Option label attribute audit
+on:
+  push:
+    branches: [validate/select-label-audit-46]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: 4b489c274c5415458f8ead993ec1862bbbd1eb48
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Add focused audit tests
+        run: |
+          cat > web/codeless/label-audit.spec.ts <<'TS'
+          import { expect, test } from '@playwright/test';
+          import { runSteps } from './steps';
+          test('selects the displayed option label when the label attribute differs from text', async ({ page }) => {
+            await page.setContent('<select aria-label="Currency"><option value="">Choose</option><option value="country-us" label="US">US dollars</option></select>');
+            await runSteps(page, [{ select: { option: 'US' } }], { fixed: {}, defaults: {} });
+            await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('country-us');
+          });
+          test('ordinary option text still works', async ({ page }) => {
+            await page.setContent('<select aria-label="Currency"><option value="">Choose</option><option value="country-us">US</option></select>');
+            await runSteps(page, [{ select: { option: 'US' } }], { fixed: {}, defaults: {} });
+            await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('country-us');
+          });
+          
+          TS
+          cat > label-audit.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({ ...config, timeout: 5000, retries: 0, reporter: 'list',
+            projects: [{ name: 'chromium', testDir: 'web/codeless', testMatch: 'label-audit.spec.ts', use: { ...devices['Desktop Chrome'] } }] });
+          TS
+      - name: Audit PR behavior
+        continue-on-error: true
+        run: npx playwright test --config=label-audit.config.ts
+      - name: Compare original main behavior
+        run: |
+          git fetch --depth=1 origin 4f0b11bfd0d887924fc79ead19834635d5a1ee15
+          git show FETCH_HEAD:web/codeless/steps.ts > web/codeless/steps.ts
+          npx playwright test --config=label-audit.config.ts
