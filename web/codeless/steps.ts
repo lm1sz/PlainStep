@@ -307,10 +307,23 @@ function indexOfUncovered(elements: Element[]): number {
 /** The dropdown for a select step: by its label/name, or the one that offers the option. */
 async function locateSelect(page: Page, field: Target | undefined, option: string): Promise<Locator> {
   if (field !== undefined) return locate(page, field, 'select', { rowTimeout: 'action' });
-  return page
-    .locator('select')
-    .filter({ has: page.locator('option').and(page.getByText(option, { exact: true })) })
-    .first();
+  // selectOption uses option.label: a nonempty label attribute overrides the text,
+  // even when an aria-label gives the option a different accessible name.
+  const byText = page.locator('option:not([label]), option[label=""]').and(page.getByText(option, { exact: true }));
+  const byLabel = page.locator(optionLabelSelector(option));
+  return page.locator('select').filter({ has: byText.or(byLabel) }).first();
+}
+
+/** Match a label attribute with the same whitespace normalization as selectOption. */
+function optionLabelSelector(option: string): string {
+  const normalized = option.replace(/[\u200b\u00ad]/g, '').trim().replace(/\s+/g, ' ');
+  // XPath literals have no escape character. Join quoted pieces around apostrophes.
+  const literal = `concat('', '${normalized.split("'").join(`', "'", '`)}')`;
+  // normalize-space handles XML whitespace. Map the remaining JS whitespace to
+  // spaces and drop zero-width spaces and soft hyphens with translate.
+  const spaces = '\v\f\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
+  const label = `translate(@label, '${spaces}\u200b\u00ad', '${' '.repeat(spaces.length)}')`;
+  return `xpath=.//option[@label != '' and normalize-space(${label}) = ${literal}]`;
 }
 
 function escapeRegExp(s: string): string {

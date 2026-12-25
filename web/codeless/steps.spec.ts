@@ -61,6 +61,37 @@ test.describe('select without a field', () => {
     });
   }
 
+  test('uses the displayed label even when the option text or accessible name differs', async ({ page }) => {
+    await page.setContent(`
+      <select aria-label="Earlier">
+        <option value="">Choose</option>
+        <option label="US dollars" aria-label="US">US</option>
+      </select>
+      <select aria-label="Intended">
+        <option value="">Choose</option>
+        <option value="country-us" label="US" aria-label="United States">US dollars</option>
+      </select>
+    `);
+
+    await run(page, { select: { option: 'US' } });
+
+    await expect(page.getByRole('combobox', { name: 'Intended' })).toHaveValue('country-us');
+    await expect(page.getByRole('combobox', { name: 'Earlier' })).toHaveValue('');
+  });
+
+  test('normalizes whitespace and treats quotes literally in option labels', async ({ page }) => {
+    await page.setContent(`
+      <select>
+        <option value="">Choose</option>
+        <option value="chosen" label="  Today's&nbsp;  &quot;special&quot; ">Other</option>
+      </select>
+    `);
+
+    await run(page, { select: { option: `Today's "special"` } });
+
+    await expect(page.locator('select')).toHaveValue('chosen');
+  });
+
   test('requires full visible text rather than an earlier option value', async ({ page }) => {
     await page.setContent(`
       <select aria-label="Currency">
