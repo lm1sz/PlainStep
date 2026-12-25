@@ -1,0 +1,78 @@
+name: PlainStep review validation
+
+on:
+  push:
+    branches: [validate/select-whitespace-46]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: bf1bccb496b3628966345ec91a7560befaf463ef
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint:flows
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Configure runner tests for all three browser engines
+        run: |
+          cat > review.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({
+            ...config,
+            outputDir: 'test-results-review',
+            reporter: [['list'], ['junit', { outputFile: 'review-results.xml' }]],
+            retries: 0,
+            projects: [
+              { name: 'review-chromium', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Chrome'] } },
+              { name: 'review-firefox', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Firefox'] } },
+              { name: 'review-webkit', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Safari'] } },
+            ],
+          });
+          TS
+      - name: Reproduce the old raw-whitespace failure
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const file = 'web/codeless/steps.ts';
+          const text = fs.readFileSync(file, 'utf8');
+          const exact = ".filter({ has: page.locator('option').and(page.getByText(option, { exact: true })) })";
+          const regression = ".filter({ has: page.locator('option', { hasText: new RegExp(`^${escapeRegExp(option)}$`) }) })";
+          if (text.split(exact).length !== 2) throw new Error('Unexpected source before baseline check');
+          fs.writeFileSync(file, text.replace(exact, () => regression));
+          JS
+          if npx playwright test --config=review.config.ts --project=review-chromium --grep 'normalizes indentation' --timeout=5000 --reporter=json > baseline-result.json; then
+            echo "Expected the old locator to fail on the indented option"
+            exit 1
+          fi
+          node <<'JS'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('baseline-result.json', 'utf8'));
+          const specsIn = suites => suites.flatMap(suite => [...(suite.specs || []), ...specsIn(suite.suites || [])]);
+          const specs = specsIn(report.suites);
+          if (specs.length !== 1) throw new Error('Expected one baseline regression case');
+          const result = specs[0].tests[0].results[0];
+          if (result.status !== 'timedOut' || !result.errors.some(error => /selectOption/.test(error.message || '')))
+            throw new Error('Baseline did not fail for the expected selectOption timeout');
+          console.log('Reproduced raw-whitespace regression: the old locator times out in selectOption.');
+          JS
+          git restore web/codeless/steps.ts
+      - name: Run all runner tests in Chromium, Firefox and WebKit
+        run: npx playwright test --config=review.config.ts
+      - name: Build and verify the installed package
+        run: |
+          npm run build
+          npm run test:package
