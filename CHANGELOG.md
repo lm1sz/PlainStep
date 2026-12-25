@@ -7,11 +7,11 @@ All notable changes to PlainStep are listed here. Versions follow
 
 ### Changed
 
-- Without `field`, a `select` step now requires the option's full visible text,
+- **Breaking change** — Without `field`, `select` requires the full visible label,
   matched exactly and case-sensitively with whitespace normalized. For example,
-  `option: US` no longer finds `<option value="US">US dollars</option>`;
+  `option: US` no longer finds `<option value="US">US dollars</option>`. To select it,
   use `option: US dollars` or specify `field` to select by value. When present,
-  the option’s `label` attribute takes precedence over its text.
+  the option's `label` attribute takes precedence over its text.
 
 ## 0.2.0 (2026-12-25)
 

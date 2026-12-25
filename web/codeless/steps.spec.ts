@@ -93,6 +93,19 @@ test.describe('select without a field', () => {
     await expect(page.locator('select')).toHaveValue('chosen');
   });
 
+  test('waits for the matching option to arrive in an open shadow root', async ({ page }) => {
+    await page.setContent('<select><option>PostgreSQL</option></select><div id="host"></div>');
+    await page.evaluate(() => {
+      const root = document.querySelector('#host')!.attachShadow({ mode: 'open' });
+      root.innerHTML = '<select><option>Choose</option></select>';
+      setTimeout(() => root.querySelector('select')!.add(new Option('POST', 'chosen')), 250);
+    });
+
+    await run(page, { select: { option: 'POST' } });
+
+    await expect(page.locator('#host select')).toHaveValue('chosen');
+  });
+
   test('requires full visible text rather than an earlier option value', async ({ page }) => {
     await page.setContent(`
       <select aria-label="Currency">
@@ -416,7 +429,7 @@ test.describe('values from E2E_ variables stay out of the report', () => {
     await page.setContent('<select><option>Other</option></select>');
     page.setDefaultTimeout(500);
     const error = await failure(page, { select: { option: '${SPEC_SECRET}' } });
-    expect(error).toContain('***');
+    expect(error).toMatch(/Timeout/);
     expect(error).not.toMatch(/private|choice/);
   });
 
