@@ -1,0 +1,62 @@
+name: Check dynamic native dropdowns
+
+on:
+  push:
+    branches: [validate/native-checks-46-dynamic1]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: 2b9348e72c26a9bea469be00debf22efe0d84852
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint:flows
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Configure runner tests for all three browser engines
+        run: |
+          cat > review.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({
+            ...config,
+            outputDir: 'test-results-review',
+            reporter: [['list'], ['junit', { outputFile: 'review-results.xml' }]],
+            retries: 0,
+            projects: [
+              { name: 'review-chromium', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Chrome'] } },
+              { name: 'review-firefox', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Firefox'] } },
+              { name: 'review-webkit', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Safari'] } },
+            ],
+          });
+          TS
+      - name: Test dynamic controls
+        run: |
+          cat > web/codeless/dynamic.spec.ts <<'TS'
+          import { expect, test } from '@playwright/test';
+          import { runSteps } from './steps';
+          test('retries when a disabled dropdown is replaced before it becomes actionable', async ({page})=>{
+            await page.setContent('<select disabled><option>Choose</option><option value="us">US</option></select>');
+            await page.evaluate(()=> {
+              const original = document.querySelector('select')!;
+              setTimeout(()=>{ const fresh=original.cloneNode(true) as HTMLSelectElement; fresh.disabled=false; original.replaceWith(fresh); }, 450);
+            });
+            await runSteps(page,[{select:{option:'US'}}],{fixed:{},defaults:{}});
+            await expect(page.locator('select')).toHaveValue('us');
+          });
+          TS
+          sed -i 's/steps.spec.ts/dynamic.spec.ts/g' review.config.ts
+          npx playwright test --config=review.config.ts --timeout=8000
