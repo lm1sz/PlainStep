@@ -1,0 +1,59 @@
+name: Check proposed resolution of PR 46 and 48
+
+on:
+  push:
+    branches: [validate/option-46-integration-48]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: 19d14aedb2134751c43eb9b4d663cd4dc23d626f
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - name: Exercise the explicit-field guard and tests from PR 48 in this checkout only
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const patch = (file, before, addition) => {
+            const source = fs.readFileSync(file, 'utf8');
+            if(source.split(before).length !== 2) throw Error('unexpected source');
+            fs.writeFileSync(file, source.replace(before, () => addition+'\n'+before));
+          };
+          patch('web/codeless/steps.ts', '    return void (await target.selectOption(String(option)));', "      // Playwright also accepts a label that points to a native select.\n      const native = await target.evaluate(\n        (el) => el instanceof HTMLSelectElement || el.closest('label')?.control instanceof HTMLSelectElement,\n      );\n      if (!native) {\n        throw new Error('select needs a native <select>. For a custom dropdown, tap the dropdown, then tap the option.');\n      }");
+          patch('web/codeless/steps.spec.ts', "test.describe('more step types'", "test.describe('select with a field', () => {\n  test('suggests two taps for the hidden input in a custom dropdown', async ({ page }) => {\n    await page.setContent(\n      '<label for=\"codes\">Accepted Status Codes</label>' +\n        '<div><span>200-299</span><input id=\"codes\" style=\"display:none\"></div>',\n    );\n    page.setDefaultTimeout(1_000);\n    await expect(run(page, { select: { field: 'Accepted Status Codes', option: '300-399' } })).rejects.toThrow(\n      /<select>.*tap the dropdown.*tap the option/i,\n    );\n  });\n\n  test('accepts a native select and a text target that resolves to its label', async ({ page }) => {\n    await page.setContent(\n      '<label for=\"sort\">Sort by</label><select id=\"sort\"><option>Name</option><option>Price</option></select>',\n    );\n    await run(page, { select: { field: 'Sort by', option: 'Price' } });\n    await expect(page.locator('select')).toHaveValue('Price');\n    await run(page, { select: { field: { text: 'Sort by' }, option: 'Name' } });\n    await expect(page.locator('select')).toHaveValue('Name');\n  });\n});\n");
+          JS
+      - run: npm run typecheck
+      - run: npm run lint:flows
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Configure runner tests for all three browser engines
+        run: |
+          cat > review.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({
+            ...config,
+            outputDir: 'test-results-review',
+            reporter: [['list'], ['junit', { outputFile: 'review-results.xml' }]],
+            retries: 0,
+            projects: [
+              { name: 'review-chromium', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Chrome'] } },
+              { name: 'review-firefox', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Firefox'] } },
+              { name: 'review-webkit', testDir: 'web/codeless', testMatch: 'steps.spec.ts', use: { ...devices['Desktop Safari'] } },
+            ],
+          });
+          TS
+      - name: Run the selection tests from both changes
+        run: npx playwright test --config=review.config.ts --grep 'select with|select option value|a missing option keeps'
