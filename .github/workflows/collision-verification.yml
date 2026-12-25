@@ -1,0 +1,65 @@
+name: Select collision verification
+on:
+  push:
+    branches: [validate/select-collision-46]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: bf1bccb496b3628966345ec91a7560befaf463ef
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Add focused collision tests
+        run: |
+          cat > web/codeless/select-collision.review.spec.ts <<'TS'
+          import { expect, test } from '@playwright/test';
+          import { runSteps } from './steps';
+          
+          const html = `
+            <select aria-label="Currency">
+              <option value="">Choose</option>
+              <option value="US">US dollars</option>
+              <option value="country-us">US</option>
+            </select>
+          `;
+          
+          test('fieldless selection uses visible text when another option value collides', async ({ page }) => {
+            await page.setContent(html);
+            await runSteps(page, [{ select: { option: 'US' } }], { fixed: {}, defaults: {} });
+            await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('country-us');
+          });
+          
+          test('explicit field selection still accepts the option value', async ({ page }) => {
+            await page.setContent(html);
+            await runSteps(page, [{ select: { field: 'Currency', option: 'US' } }], { fixed: {}, defaults: {} });
+            await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('US');
+          });
+          
+          TS
+          cat > collision.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({
+            ...config,
+            retries: 0,
+            reporter: 'list',
+            projects: [
+              { name: 'chromium', testDir: 'web/codeless', testMatch: 'select-collision.review.spec.ts', use: { ...devices['Desktop Chrome'] } },
+              { name: 'firefox', testDir: 'web/codeless', testMatch: 'select-collision.review.spec.ts', use: { ...devices['Desktop Firefox'] } },
+              { name: 'webkit', testDir: 'web/codeless', testMatch: 'select-collision.review.spec.ts', use: { ...devices['Desktop Safari'] } },
+            ],
+          });
+          TS
+      - name: Test actual selection in all browsers
+        run: npx playwright test --config=collision.config.ts
