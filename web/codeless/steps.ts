@@ -304,31 +304,51 @@ function indexOfUncovered(elements: Element[]): number {
   });
 }
 
-/** Find the first select offering this label. Wait for late options using the page's action timeout. */
+/**
+ * Choose the option in the first select offering this label. Waits for it with the page's
+ * action timeout, and holds on to that element, so dropdowns that come and go around it
+ * can't redirect the step.
+ */
 async function selectByLabel(page: Page, label: string): Promise<void> {
-  const match = await page.waitForFunction((wanted) => {
-    const normalize = (s: string) => s.replace(/[\u200b\u00ad]/g, '').trim().replace(/\s+/g, ' ');
-    const expected = normalize(wanted);
-    // Search the document and open shadow roots, as Playwright's CSS locators do.
-    function* dropdowns(root: Document | ShadowRoot): Generator<HTMLSelectElement> {
-      yield* root.querySelectorAll('select');
-      for (const node of root.querySelectorAll('*')) {
-        if (node.shadowRoot) yield* dropdowns(node.shadowRoot);
+  for (let attempt = 1; ; attempt++) {
+    applyLimits(page);
+    const match = await page.waitForFunction((wanted) => {
+      const normalize = (s: string) => s.replace(/[\u200b\u00ad]/g, '').trim().replace(/\s+/g, ' ');
+      const expected = normalize(wanted);
+      // Search the document and open shadow roots, as Playwright's CSS locators do.
+      function* dropdowns(root: Document | ShadowRoot): Generator<HTMLSelectElement> {
+        yield* root.querySelectorAll('select');
+        for (const node of root.querySelectorAll('*')) {
+          if (node.shadowRoot) yield* dropdowns(node.shadowRoot);
+        }
       }
-    }
-    let position = 0;
-    for (const select of dropdowns(document)) {
-      position++;
-      if (Array.from(select.options).some((option) => normalize(option.label) === expected)) return position;
-    }
-    return 0;
-  }, label, { polling: 100 });
+      for (const select of dropdowns(document)) {
+        if (Array.from(select.options).some((option) => normalize(option.label) === expected)) {
+          return select.matches(':disabled') ? null : select;
+        }
+      }
+      return null;
+    }, label, { polling: 100 }).catch((err: Error) => {
+      if (err.name !== 'TimeoutError') throw err;
+      throw new Error(
+        `No enabled dropdown offered the option ${JSON.stringify(label)} in time. Without "field", ` +
+          'option must be the full visible label (case-sensitive). To choose by value, add "field".',
+        { cause: err },
+      );
+    });
 
-  // Use a locator so Playwright can retry if the page replaces the dropdown.
-  const position = await match.jsonValue();
-  await match.dispose();
-  applyLimits(page);
-  await page.locator('select').nth(position - 1).selectOption({ label });
+    const select = match.asElement() as ElementHandle<HTMLSelectElement>;
+    try {
+      applyLimits(page);
+      await select.selectOption({ label });
+      return;
+    } catch (err) {
+      // The page replaced the dropdown: find it again.
+      if (attempt >= 20 || !/not attached/i.test((err as Error).message)) throw err;
+    } finally {
+      await select.dispose();
+    }
+  }
 }
 
 function escapeRegExp(s: string): string {

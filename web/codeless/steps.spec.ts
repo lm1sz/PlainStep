@@ -122,6 +122,48 @@ test.describe('select without a field', () => {
     await expect(page.locator('select')).toHaveValue('POST');
   });
 
+  test('follows its dropdown when it is replaced and another is added above it', async ({ page }) => {
+    await page.setContent('<select aria-label="Intended" disabled><option>Choose</option><option>POST</option></select>');
+    await page.evaluate(() => {
+      const intended = document.querySelector('select')!;
+      setTimeout(() => {
+        const replacement = intended.cloneNode(true) as HTMLSelectElement;
+        replacement.disabled = false;
+        intended.replaceWith(replacement);
+        replacement.insertAdjacentHTML('beforebegin', '<select aria-label="Late"><option>Other</option></select>');
+      }, 250);
+    });
+
+    await run(page, { select: { option: 'POST' } });
+
+    await expect(page.getByRole('combobox', { name: 'Intended' })).toHaveValue('POST');
+  });
+
+  test('finds the dropdown again if it is replaced while hidden', async ({ page }) => {
+    await page.setContent('<select style="display: none"><option>Choose</option><option>POST</option></select>');
+    await page.evaluate(() => {
+      const original = document.querySelector('select')!;
+      setTimeout(() => {
+        const replacement = original.cloneNode(true) as HTMLSelectElement;
+        replacement.style.display = '';
+        original.replaceWith(replacement);
+      }, 500);
+    });
+
+    await run(page, { select: { option: 'POST' } });
+
+    await expect(page.locator('select')).toHaveValue('POST');
+  });
+
+  test('says which option is missing and how to match it', async ({ page }) => {
+    await page.setContent('<select><option value="US">US dollars</option></select>');
+    page.setDefaultTimeout(500);
+
+    await expect(run(page, { select: { option: 'US' } })).rejects.toThrow(
+      /No enabled dropdown offered the option "US".*full visible label.*add "field"/,
+    );
+  });
+
   test('requires full visible text rather than an earlier option value', async ({ page }) => {
     await page.setContent(`
       <select aria-label="Currency">
@@ -445,7 +487,7 @@ test.describe('values from E2E_ variables stay out of the report', () => {
     await page.setContent('<select><option>Other</option></select>');
     page.setDefaultTimeout(500);
     const error = await failure(page, { select: { option: '${SPEC_SECRET}' } });
-    expect(error).toMatch(/Timeout/);
+    expect(error).toContain('offered the option "***"');
     expect(error).not.toMatch(/private|choice/);
   });
 
