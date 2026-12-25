@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test, type ElementHandle, type Locator, type Page } from '@playwright/test';
+import { errors, expect, test, type ElementHandle, type Locator, type Page } from '@playwright/test';
 import YAML from 'yaml';
 import { assertValidApp, assertValidFlow, STEP_NAMES } from './validate';
 
@@ -307,10 +307,26 @@ function indexOfUncovered(elements: Element[]): number {
 /** The dropdown for a select step: by its label/name, or the one that offers the option. */
 async function locateSelect(page: Page, field: Target | undefined, option: string): Promise<Locator> {
   if (field !== undefined) return locate(page, field, 'select', { rowTimeout: 'action' });
-  return page
-    .locator('select')
-    .filter({ has: page.locator('option').and(page.getByText(option, { exact: true })) })
-    .first();
+  // selectOption uses option.label: a label attribute overrides the text,
+  // even when an aria-label gives the option a different accessible name.
+  const byText = page.locator('option:not([label])').and(page.getByText(option, { exact: true }));
+  const byLabel = page.locator(optionLabelSelector(option));
+  return page.locator('select').filter({ has: byText.or(byLabel) }).first();
+}
+
+/** Match a label attribute with the same whitespace normalization as selectOption. */
+function optionLabelSelector(option: string): string {
+  const normalized = option.replace(/[\u200b\u00ad]/g, '').trim().replace(/\s+/g, ' ');
+  // Keep apostrophes and Playwright's >> separator out of single-quoted XPath literals.
+  const parts = normalized.replace(/['>]/g, `', "$&", '`);
+  const literal = `concat('', '${parts}')`;
+  // normalize-space handles XML whitespace. Map the remaining JS whitespace to
+  // spaces and drop zero-width spaces and soft hyphens with translate.
+  const spaces =
+    '\v\f\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006' +
+    '\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
+  const label = `translate(@label, '${spaces}\u200b\u00ad', '${' '.repeat(spaces.length)}')`;
+  return `xpath=.//option[@label and normalize-space(${label}) = ${literal}]`;
 }
 
 function escapeRegExp(s: string): string {
@@ -395,7 +411,14 @@ async function runStepHidingSecrets(page: Page, raw: Step, env: FlowEnv, dir: st
     const isCheck = /^(see|notSee|count)/.test(Object.keys(step)[0]);
     if (isCheck || !hasSecret(step, secrets)) return void (await runStep(page, step, dir));
     await withoutActionSteps(page, async () => {
-      await runStep(page, step, dir);
+      try {
+        await runStep(page, step, dir);
+      } catch (err) {
+        // The fieldless locator splits quoted labels into pieces that hideSecrets can't redact.
+        if (!('select' in step) || step.select.field !== undefined) throw err;
+        if (err instanceof errors.TimeoutError) throw new errors.TimeoutError(`Timed out selecting option ${HIDDEN}`);
+        throw new Error(`Could not select option ${HIDDEN}`);
+      }
       if (!('fill' in step)) return;
       const field = await locate(page, step.fill.field, 'input');
       const handle = await field.elementHandle({ timeout: 1_000 }).catch(() => null);
