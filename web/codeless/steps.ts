@@ -511,7 +511,8 @@ async function runStep(page: Page, step: Step, dir: string) {
   }
   if ('select' in step) {
     const { field, option } = step.select;
-    return void (await (await locateSelect(page, field, String(option))).selectOption(String(option)));
+    const target = await locateSelect(page, field, String(option));
+    return void (await target.selectOption(field === undefined ? { label: String(option) } : String(option)));
   }
   if ('see' in step) {
     return expect(await locate(page, step.see, 'any', { visible: true, rowTimeout: SEE_ROW_MS })).toBeVisible();
