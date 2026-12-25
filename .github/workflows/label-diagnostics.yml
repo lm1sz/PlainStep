@@ -1,0 +1,53 @@
+name: Option label attribute audit
+on:
+  push:
+    branches: [validate/select-label-diagnostics-46]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lm1sz/PlainStep
+          ref: eab55d011d49b8e10ae711560412359dbadb7295
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Add focused audit tests
+        run: |
+          cat > web/codeless/label-audit.spec.ts <<'TS'
+          import { expect, test } from '@playwright/test';
+          import { runSteps } from './steps';
+          test('reports a missing option without revealing pieces of environment values', async ({page})=>{
+            await page.setContent('<select><option>other</option></select>');
+            page.setDefaultTimeout(500);
+            process.env.E2E_LABEL_AUDIT = "exampleToken'otherPart";
+            try {
+              const msg = await runSteps(page, [{select:{option:'${LABEL_AUDIT}'}}],{fixed:{},defaults:{}}).then(()=>'',e=>e.message);
+              console.log(msg);
+              expect(msg).toContain('selectOption');
+              expect(msg).not.toMatch(/exampleToken|otherPart/);
+            } finally { delete process.env.E2E_LABEL_AUDIT; }
+          });
+          test('check locator diagnostics with a plain description', async ({page})=>{
+            await page.setContent('<select><option>other</option></select>');
+            page.setDefaultTimeout(500);
+            const msg=await page.locator('select').filter({has:page.locator('option[label="sampleToken"]')}).first().describe('dropdown offering this option').selectOption({label:'no-match'}).then(()=>'',e=>e.message);
+            console.log(msg);
+            expect(msg).not.toContain('sampleToken');
+          });
+          TS
+          cat > label-audit.config.ts <<'TS'
+          import { defineConfig, devices } from '@playwright/test';
+          import config from './playwright.config';
+          export default defineConfig({ ...config, timeout: 5000, retries: 0, reporter: 'list',
+            projects: [{ name: 'chromium', testDir: 'web/codeless', testMatch: 'label-audit.spec.ts', use: { ...devices['Desktop Chrome'] } }] });
+          TS
+      - run: npx playwright test --config=label-audit.config.ts
