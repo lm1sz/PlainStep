@@ -9,6 +9,90 @@ import { ENV_PREFIX, runFlow, runSteps, type Step } from './steps';
 
 const run = (page: Page, ...steps: Step[]) => runSteps(page, steps, { fixed: {}, defaults: {} });
 
+test.describe('select without a field', () => {
+  for (const { option, other } of [
+    { option: 'POST', other: 'PostgreSQL' },
+    { option: 'POST', other: 'post' },
+    { option: 'Price (low to high)', other: 'Price low to high' },
+    { option: 'a.b', other: 'axb' },
+  ]) {
+    test(`selects ${option} instead of ${other}`, async ({ page }) => {
+      await page.setContent(`
+        <select aria-label="Earlier">
+          <option value="unchanged">Unchanged</option>
+          <option value="other">${other}</option>
+        </select>
+        <select aria-label="Intended">
+          <option value="unchanged">Unchanged</option>
+          <option value="chosen">${option}</option>
+        </select>
+      `);
+
+      await run(page, { select: { option } });
+
+      await expect(page.getByRole('combobox', { name: 'Intended' })).toHaveValue('chosen');
+      await expect(page.getByRole('combobox', { name: 'Earlier' })).toHaveValue('unchanged');
+    });
+  }
+
+  for (const { name, option, text } of [
+    { name: 'indentation', option: 'POST', text: '\n  POST\n' },
+    { name: 'line breaks', option: 'Price (low to high)', text: 'Price (low\n to high)' },
+    { name: 'non-breaking spaces', option: 'Price (low to high)', text: 'Price&nbsp;(low&nbsp;to&nbsp;high)' },
+    { name: 'non-breaking padding', option: 'POST', text: '&nbsp;POST&nbsp;' },
+    { name: 'repeated whitespace', option: 'Price (low to high)', text: 'Price   (low\tto high)' },
+  ]) {
+    test(`normalizes ${name} when matching option text`, async ({ page }) => {
+      await page.setContent(`
+        <select aria-label="Earlier">
+          <option value="unchanged">Unchanged</option>
+          <option value="other">${option} extra</option>
+        </select>
+        <select aria-label="Intended">
+          <option value="unchanged">Unchanged</option>
+          <option value="chosen">${text}</option>
+        </select>
+      `);
+
+      await run(page, { select: { option } });
+
+      await expect(page.getByRole('combobox', { name: 'Intended' })).toHaveValue('chosen');
+      await expect(page.getByRole('combobox', { name: 'Earlier' })).toHaveValue('unchanged');
+    });
+  }
+
+  test('requires full visible text rather than an earlier option value', async ({ page }) => {
+    await page.setContent(`
+      <select aria-label="Currency">
+        <option value="unchanged">Unchanged</option>
+        <option value="US">US dollars</option>
+      </select>
+      <select aria-label="Country">
+        <option value="unchanged">Unchanged</option>
+        <option value="chosen">US</option>
+      </select>
+    `);
+
+    await run(page, { select: { option: 'US' } });
+
+    await expect(page.getByRole('combobox', { name: 'Country' })).toHaveValue('chosen');
+    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('unchanged');
+  });
+
+  test('still selects by value when a field is specified', async ({ page }) => {
+    await page.setContent(`
+      <select aria-label="Currency">
+        <option value="unchanged">Unchanged</option>
+        <option value="US">US dollars</option>
+      </select>
+    `);
+
+    await run(page, { select: { field: 'Currency', option: 'US' } });
+
+    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('US');
+  });
+});
+
 test.describe('in: picks the right row', () => {
   const item = (text: string) => `<li>${text}<input type="checkbox" aria-label="${text}"></li>`;
   const box = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });

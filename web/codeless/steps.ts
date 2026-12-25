@@ -309,7 +309,7 @@ async function locateSelect(page: Page, field: Target | undefined, option: strin
   if (field !== undefined) return locate(page, field, 'select', { rowTimeout: 'action' });
   return page
     .locator('select')
-    .filter({ has: page.locator('option', { hasText: option }) })
+    .filter({ has: page.locator('option').and(page.getByText(option, { exact: true })) })
     .first();
 }
 
