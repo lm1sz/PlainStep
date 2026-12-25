@@ -3,8 +3,10 @@
 All notable changes to PlainStep are listed here. Versions follow
 [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0 (2026-12-25)
 
+- Security: values from `E2E_` variables no longer show in the HTML report, the JUnit
+  file or error messages. Playwright traces still record them; see the README.
 - `tap`, `doubleTap` and `download` by text take the first match that nothing covers.
   With a dialog open, they click its button and not one of the same name behind it (#36).
 - A blocked or missing target fails with the step's own error, not only "Test timeout
